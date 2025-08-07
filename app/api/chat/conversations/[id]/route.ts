@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getCurrentUser } from '@/lib/auth'
+import { getCurrentUser } from '@/lib/auth-server'
 import { conversationQueries, auditLogQueries } from '@/lib/db-queries'
 import ratelimit from '@/lib/ratelimit'
 import { Duration } from '@/lib/duration'

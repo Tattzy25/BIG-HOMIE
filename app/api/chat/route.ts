@@ -7,7 +7,7 @@ import { fragmentSchema as schema } from '@/lib/schema'
 import { Templates } from '@/lib/templates'
 import { streamObject, CoreMessage } from 'ai'
 import type { LanguageModel } from 'ai'
-import { getCurrentUser } from '@/lib/auth'
+import { getCurrentUser } from '@/lib/auth-server'
 import { conversationQueries, auditLogQueries } from '@/lib/db-queries'
 import { BillingService } from '@/lib/billing-service'
 

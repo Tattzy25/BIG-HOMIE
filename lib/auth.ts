@@ -1,5 +1,5 @@
-import { db } from './database'
-import { sql } from 'drizzle-orm'
+'use client'
+
 import { usePostHog } from 'posthog-js/react'
 import { useState, useEffect } from 'react'
 import { stackClientApp } from '@/stack-client'
@@ -44,27 +44,26 @@ type UserTeam = {
   tier: string
 }
 
-export async function getUserTeam(
-  session: UserSession,
-): Promise<UserTeam | undefined> {
-  if (!session?.user_id && !session?.user?.id) return undefined
-  if (!db) return undefined // Guard against null db
-  
-  const userId = session.user_id || session.user?.id
-  
-  const results = await db.execute(sql`
-    SELECT t.id, t.name, t.email, t.tier
-    FROM teams t
-    JOIN users_teams ut ON t.id = ut.team_id
-    WHERE ut.user_id = ${userId} AND ut.is_default = true
-  `)
-  
-  return results.rows.length > 0 ? {
-    id: results.rows[0].id as string,
-    name: results.rows[0].name as string,
-    email: results.rows[0].email as string,
-    tier: results.rows[0].tier as string
-  } : undefined
+async function getUserTeam(session: UserSession): Promise<UserTeam | undefined> {
+  try {
+    // Make API call to get user team info
+    const response = await fetch('/api/auth/user-team', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ user_id: session.user_id }),
+    })
+    
+    if (!response.ok) {
+      return undefined
+    }
+    
+    return await response.json()
+  } catch (error) {
+    console.error('Error fetching user team:', error)
+    return undefined
+  }
 }
 
 export function useAuth(
@@ -139,61 +138,7 @@ export function useAuth(
   }
 }
 
-// Server-side auth utilities
-export async function getCurrentUser(): Promise<UserSession | null> {
-  try {
-    // Import Stack Auth server-side utilities
-    const { stackServerApp } = await import('@/stack')
-    
-    // Get the current user from Stack Auth
-    const user = await stackServerApp.getUser()
-    if (!user) return null
-    
-    // Sync user with database
-    const { syncUserWithDatabase } = await import('./user-sync')
-    const dbUser = await syncUserWithDatabase(user)
-    
-    if (!dbUser) return null
-    
-    // Map Stack Auth user to our UserSession format using only available properties
-    return {
-      user_id: dbUser.id,
-      external_id: user.id,
-      email: user.primaryEmail || '',
-      email_verified: user.primaryEmailVerified || false,
-      first_name: user.displayName?.split(' ')[0] || '',
-      last_name: user.displayName?.split(' ').slice(1).join(' ') || '',
-      full_name: user.displayName || '',
-      avatar_url: user.profileImageUrl || '',
-      has_image: !!user.profileImageUrl,
-      provider: 'stack',
-      access_token: '', // Will be handled by Stack Auth
-      session_id: '', // Will be handled by Stack Auth
-      session_status: 'active',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      user: {
-        id: dbUser.id,
-        external_id: user.id,
-        email: user.primaryEmail || '',
-        emailVerified: user.primaryEmailVerified || false,
-        firstName: user.displayName?.split(' ')[0] || '',
-        lastName: user.displayName?.split(' ').slice(1).join(' ') || '',
-        fullName: user.displayName || '',
-        avatarUrl: user.profileImageUrl || '',
-        hasImage: !!user.profileImageUrl,
-        provider: 'stack',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }
-    }
-  } catch (error) {
-    console.error('Error getting current user:', error)
-    return null
-  }
-}
-
-export async function logout(): Promise<void> {
+export function logout(): void {
   try {
     // Logout is handled by Stack Auth redirects
     // No direct programmatic logout method available
