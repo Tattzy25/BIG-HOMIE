@@ -1,3 +1,5 @@
+'use client'
+
 import Logo from './logo'
 import { Avatar, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -24,8 +26,9 @@ import {
 import { useUser } from '@stackframe/stack'
 import { ArrowRight, LogOut, Trash, Undo } from 'lucide-react'
 import Link from 'next/link'
+import { Suspense } from 'react'
 
-export function NavBar({
+function NavBarContent({
   showLogin,
   signOut,
   onClear,
@@ -160,5 +163,43 @@ export function NavBar({
         )}
       </div>
     </nav>
+  )
+}
+
+export function NavBar(props: {
+  showLogin: () => void
+  signOut: () => void
+  onClear: () => void
+  canClear: boolean
+  onSocialClick: (target: 'github' | 'x' | 'discord') => void
+  onUndo: () => void
+  canUndo: boolean
+}) {
+  return (
+    <Suspense fallback={
+      <nav className="w-full flex bg-background py-4">
+        <div className="flex flex-1 items-center">
+          <Link href="/" className="flex items-center gap-2" target="_blank">
+            <Logo width={24} height={24} />
+            <h1 className="whitespace-pre">Code Homie</h1>
+          </Link>
+          <Link
+            href="https://e2b.dev"
+            className="underline decoration-[rgba(229,123,0,.3)] decoration-2 text-[#ff8800]"
+            target="_blank"
+          >
+            E2B
+          </Link>
+        </div>
+        <div className="flex items-center gap-1 md:gap-4">
+          <Button variant="default" onClick={props.showLogin}>
+            Sign in
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Button>
+        </div>
+      </nav>
+    }>
+      <NavBarContent {...props} />
+    </Suspense>
   )
 }

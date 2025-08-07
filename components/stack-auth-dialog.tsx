@@ -1,5 +1,3 @@
-import Logo from './logo'
-import { validateEmail } from '@/app/actions/validate-email'
 import {
   Dialog,
   DialogContent,
@@ -7,7 +5,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden'
-import { useUser, useStackApp } from '@stackframe/stack'
+import { SignIn } from '@stackframe/stack'
 
 export function AuthDialog({
   open,
@@ -27,11 +25,17 @@ export function AuthDialog({
             Sign in or create an account to continue
           </DialogDescription>
         </VisuallyHidden>
-        <iframe 
-          src="/handler/sign-in" 
-          className="w-full h-[400px] border-none"
-          title="Sign In"
-        />
+        <div className="p-4">
+          <SignIn 
+            automaticRedirect={true}
+            firstTab="password"
+            extraInfo={
+              <div className="text-xs text-muted-foreground mt-4 text-center">
+                By signing in, you agree to our Terms of Service and Privacy Policy
+              </div>
+            }
+          />
+        </div>
       </DialogContent>
     </Dialog>
   )

@@ -9,6 +9,7 @@ import { ChatSettings } from '@/components/chat-settings'
 import { NavBar } from '@/components/navbar'
 import { Preview } from '@/components/preview'
 import { useAuth } from '@/lib/auth'
+import { useUser } from '@stackframe/stack'
 import { Message, toAISDKMessages, toMessageImage } from '@/lib/messages'
 import { LLMModelConfig } from '@/lib/models'
 import modelsList from '@/lib/models.json'
@@ -46,6 +47,7 @@ export default function Home() {
   const [isRateLimited, setIsRateLimited] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const { session, userTeam } = useAuth(setAuthDialog, setAuthView)
+  const user = useUser()
 
   const filteredModels = modelsList.models.filter((model) => {
     if (process.env.NEXT_PUBLIC_HIDE_LOCAL_MODELS) {
@@ -213,9 +215,14 @@ export default function Home() {
     setFiles(change)
   }
 
-  function logout() {
-    // Use Stack Auth signout instead of Supabase
-    window.location.href = '/api/auth/signout'
+  async function logout() {
+    // Use Stack Auth's proper sign out method
+    if (user) {
+      await user.signOut()
+    } else {
+      // Fallback to redirect method
+      window.location.href = '/handler/sign-out'
+    }
   }
 
   function handleLanguageModelChange(e: LLMModelConfig) {

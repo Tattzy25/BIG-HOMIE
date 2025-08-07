@@ -182,6 +182,103 @@ CREATE TABLE rate_limits (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
+-- Conversations table
+CREATE TABLE conversations (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE NOT NULL,
+    team_id UUID REFERENCES teams(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    template VARCHAR(100) DEFAULT 'nextjs-developer',
+    metadata JSONB DEFAULT '{}',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Conversation messages table
+CREATE TABLE conversation_messages (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    conversation_id UUID REFERENCES conversations(id) ON DELETE CASCADE NOT NULL,
+    role VARCHAR(20) NOT NULL, -- 'user' or 'assistant'
+    content JSONB NOT NULL, -- Array of message content
+    metadata JSONB DEFAULT '{}',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Subscription plans
+CREATE TABLE subscription_plans (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) NOT NULL,
+    description VARCHAR(500),
+    price_monthly DECIMAL(10, 2) NOT NULL,
+    price_yearly DECIMAL(10, 2),
+    features JSONB NOT NULL, -- JSON object with plan features
+    limits JSONB NOT NULL, -- Execution limits, storage, etc.
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- User/Team subscriptions
+CREATE TABLE subscriptions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES users(id),
+    team_id UUID REFERENCES teams(id),
+    plan_id UUID REFERENCES subscription_plans(id) NOT NULL,
+    stripe_subscription_id VARCHAR(255),
+    status VARCHAR(50) NOT NULL, -- active, canceled, past_due, etc.
+    current_period_start TIMESTAMP WITH TIME ZONE NOT NULL,
+    current_period_end TIMESTAMP WITH TIME ZONE NOT NULL,
+    cancel_at_period_end BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Usage tracking
+CREATE TABLE usage_records (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES users(id) NOT NULL,
+    team_id UUID REFERENCES teams(id),
+    subscription_id UUID REFERENCES subscriptions(id),
+    resource_type VARCHAR(50) NOT NULL, -- executions, storage, ai_tokens
+    quantity INTEGER NOT NULL,
+    unit_price DECIMAL(10, 6),
+    total_cost DECIMAL(10, 2),
+    metadata JSONB, -- Additional context
+    recorded_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    billing_period VARCHAR(20) NOT NULL -- YYYY-MM format
+);
+
+-- Monthly usage summaries
+CREATE TABLE usage_summaries (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES users(id) NOT NULL,
+    team_id UUID REFERENCES teams(id),
+    subscription_id UUID REFERENCES subscriptions(id),
+    billing_period VARCHAR(20) NOT NULL,
+    executions_used INTEGER DEFAULT 0,
+    executions_limit INTEGER NOT NULL,
+    storage_used_mb INTEGER DEFAULT 0,
+    storage_limit_mb INTEGER NOT NULL,
+    ai_tokens_used INTEGER DEFAULT 0,
+    ai_tokens_limit INTEGER NOT NULL,
+    overage_charges DECIMAL(10, 2) DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Payment history
+CREATE TABLE payments (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    subscription_id UUID REFERENCES subscriptions(id) NOT NULL,
+    stripe_payment_intent_id VARCHAR(255),
+    amount DECIMAL(10, 2) NOT NULL,
+    currency VARCHAR(3) DEFAULT 'USD',
+    status VARCHAR(50) NOT NULL,
+    description VARCHAR(500),
+    paid_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
 -- Audit logs
 CREATE TABLE audit_logs (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -209,6 +306,19 @@ CREATE INDEX idx_fragment_executions_fragment ON fragment_executions(fragment_id
 CREATE INDEX idx_fragment_executions_execution ON fragment_executions(execution_id);
 CREATE UNIQUE INDEX idx_api_keys_hash ON api_keys(key_hash);
 CREATE UNIQUE INDEX idx_rate_limits_identifier ON rate_limits(identifier, action, window_start);
+CREATE INDEX idx_conversations_user ON conversations(user_id);
+CREATE INDEX idx_conversations_team ON conversations(team_id);
+CREATE INDEX idx_conversation_messages_conversation ON conversation_messages(conversation_id);
+CREATE INDEX idx_conversation_messages_created_at ON conversation_messages(created_at);
+CREATE INDEX idx_subscriptions_user ON subscriptions(user_id);
+CREATE INDEX idx_subscriptions_team ON subscriptions(team_id);
+CREATE INDEX idx_subscriptions_stripe ON subscriptions(stripe_subscription_id);
+CREATE INDEX idx_usage_records_user ON usage_records(user_id);
+CREATE INDEX idx_usage_records_period ON usage_records(billing_period);
+CREATE INDEX idx_usage_records_type ON usage_records(resource_type);
+CREATE UNIQUE INDEX idx_usage_summaries_user_period ON usage_summaries(user_id, billing_period);
+CREATE INDEX idx_payments_subscription ON payments(subscription_id);
+CREATE INDEX idx_payments_stripe ON payments(stripe_payment_intent_id);
 CREATE INDEX idx_audit_logs_user_id ON audit_logs(user_id);
 CREATE INDEX idx_audit_logs_team_id ON audit_logs(team_id);
 CREATE INDEX idx_audit_logs_created_at ON audit_logs(created_at);

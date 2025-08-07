@@ -552,7 +552,7 @@ export const conversationQueries = {
     
     let whereClause = eq(schema.conversations.user_id, userId)
     if (teamId) {
-      whereClause = and(whereClause, eq(schema.conversations.team_id, teamId))
+      whereClause = and(whereClause, eq(schema.conversations.team_id, teamId)) || whereClause
     }
     
     const conversations = await db

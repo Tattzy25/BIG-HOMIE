@@ -2,7 +2,7 @@
 
 import { usePostHog } from 'posthog-js/react'
 import { useState, useEffect } from 'react'
-import { stackClientApp } from '@/stack-client'
+import { useUser } from '@stackframe/stack'
 
 export interface UserSession {
   user_id: string
@@ -45,25 +45,16 @@ type UserTeam = {
 }
 
 async function getUserTeam(session: UserSession): Promise<UserTeam | undefined> {
-  try {
-    // Make API call to get user team info
-    const response = await fetch('/api/auth/user-team', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ user_id: session.user_id }),
-    })
-    
-    if (!response.ok) {
-      return undefined
+  // Return a default team for Stack Auth users without database integration
+  if (session?.email) {
+    return {
+      id: `team_${session.user_id}`,
+      name: `${session.email}'s Team`,
+      email: session.email,
+      tier: 'free'
     }
-    
-    return await response.json()
-  } catch (error) {
-    console.error('Error fetching user team:', error)
-    return undefined
   }
+  return undefined
 }
 
 export function useAuth(
@@ -72,65 +63,61 @@ export function useAuth(
 ) {
   const [session, setSession] = useState<UserSession | null>(null)
   const [userTeam, setUserTeam] = useState<UserTeam | undefined>(undefined)
+  const user = useUser()
   const posthog = usePostHog()
 
   useEffect(() => {
-    // Check for existing session using Stack Auth client
-    const checkSession = async () => {
-      try {
-        const user = await stackClientApp.getUser()
-        
-        if (user) {
-          // Map Stack Auth user to our session format using only available properties
-          const session: UserSession = {
-            user_id: user.id,
+    const updateSession = async () => {
+      if (user) {
+        // Map Stack Auth user to our session format
+        const session: UserSession = {
+          user_id: user.id,
+          external_id: user.id,
+          email: user.primaryEmail || '',
+          email_verified: user.primaryEmailVerified || false,
+          first_name: user.displayName?.split(' ')[0] || '',
+          last_name: user.displayName?.split(' ').slice(1).join(' ') || '',
+          full_name: user.displayName || '',
+          avatar_url: user.profileImageUrl || '',
+          has_image: !!user.profileImageUrl,
+          provider: 'stack',
+          access_token: '',
+          session_id: '',
+          session_status: 'active',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          user: {
+            id: user.id,
             external_id: user.id,
             email: user.primaryEmail || '',
-            email_verified: user.primaryEmailVerified || false,
-            first_name: user.displayName?.split(' ')[0] || '',
-            last_name: user.displayName?.split(' ').slice(1).join(' ') || '',
-            full_name: user.displayName || '',
-            avatar_url: user.profileImageUrl || '',
-            has_image: !!user.profileImageUrl,
+            emailVerified: user.primaryEmailVerified || false,
+            firstName: user.displayName?.split(' ')[0] || '',
+            lastName: user.displayName?.split(' ').slice(1).join(' ') || '',
+            fullName: user.displayName || '',
+            avatarUrl: user.profileImageUrl || '',
+            hasImage: !!user.profileImageUrl,
             provider: 'stack',
-            access_token: '',
-            session_id: '',
-            session_status: 'active',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-            user: {
-              id: user.id,
-              external_id: user.id,
-              email: user.primaryEmail || '',
-              emailVerified: user.primaryEmailVerified || false,
-              firstName: user.displayName?.split(' ')[0] || '',
-              lastName: user.displayName?.split(' ').slice(1).join(' ') || '',
-              fullName: user.displayName || '',
-              avatarUrl: user.profileImageUrl || '',
-              hasImage: !!user.profileImageUrl,
-              provider: 'stack',
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-            }
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
           }
-          
-          setSession(session)
-          const team = await getUserTeam(session)
-          setUserTeam(team)
-          
-          posthog?.identify(user.id, {
-            email: user.primaryEmail,
-            user_id: user.id,
-          })
-          posthog?.capture('sign_in')
         }
-      } catch (error) {
-        console.error('Failed to check session:', error)
+        
+        setSession(session)
+        const team = await getUserTeam(session)
+        setUserTeam(team)
+        
+        posthog?.identify(user.id, {
+          email: user.primaryEmail,
+          user_id: user.id,
+        })
+      } else {
+        setSession(null)
+        setUserTeam(undefined)
       }
     }
 
-    checkSession()
-  }, [setAuthDialog, setAuthView, posthog])
+    updateSession()
+  }, [user, posthog])
 
   return {
     session,
@@ -140,16 +127,15 @@ export function useAuth(
 
 export function logout(): void {
   try {
-    // Logout is handled by Stack Auth redirects
-    // No direct programmatic logout method available
+    // Use Stack Auth's proper sign out endpoint
     if (typeof window !== 'undefined') {
       // Dispatch auth change event
       window.dispatchEvent(new CustomEvent('auth:change', {
         detail: { event: 'SIGNED_OUT' }
       }))
       
-      // Redirect to sign-in page
-      window.location.href = '/sign-in'
+      // Redirect to Stack Auth sign out handler
+      window.location.href = '/handler/sign-out'
     }
   } catch (error) {
     console.error('Error during logout:', error)
