@@ -7,14 +7,15 @@ const getStackClientConfig = () => {
   
   // Validate required environment variables in production
   if (!isDev && !process.env.NEXT_PUBLIC_SITE_URL) {
-    console.warn('⚠️ NEXT_PUBLIC_SITE_URL not set, using default. This may cause CORS issues.');
+    throw new Error('NEXT_PUBLIC_SITE_URL must be set in production environment');
   }
 
+  // Only include localhost origins in development
   const allowedOrigins = [
     siteUrl,
     ...(isDev ? [
       'http://localhost:3000',
-      'https://localhost:3000',
+      'http://127.0.0.1:3000',
     ] : []),
     ...(process.env.ADDITIONAL_ALLOWED_ORIGINS?.split(',').map(origin => origin.trim()).filter(Boolean) || []),
   ].filter(Boolean);

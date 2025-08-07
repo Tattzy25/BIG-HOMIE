@@ -6,7 +6,9 @@ import type { User } from '@stackframe/stack'
 export const userQueries = {
   // Get user by external ID (Stack Auth ID)
   async getByExternalId(externalId: string) {
-    const [user] = await db!
+    if (!db) throw new Error('Database connection not available')
+    
+    const [user] = await db
       .select()
       .from(schema.users)
       .where(eq(schema.users.external_id, externalId))
@@ -17,6 +19,8 @@ export const userQueries = {
 
   // Get user by email
   async getByEmail(email: string) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [user] = await db
       .select()
       .from(schema.users)
@@ -28,7 +32,9 @@ export const userQueries = {
 
   // Get user by username
   async getByUsername(username: string) {
-    const [user] = await db!
+    if (!db) throw new Error('Database connection not available')
+    
+    const [user] = await db
       .select()
       .from(schema.users)
       .where(eq(schema.users.username, username))
@@ -59,6 +65,8 @@ export const userQueries = {
     provider_id?: string
     last_sign_in_at?: Date
   }) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [user] = await db
       .insert(schema.users)
       .values({
@@ -73,6 +81,8 @@ export const userQueries = {
 
   // Update user
   async update(externalId: string, updates: Partial<typeof schema.users.$inferInsert>) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [user] = await db
       .update(schema.users)
       .set({
@@ -87,6 +97,8 @@ export const userQueries = {
 
   // Delete user
   async delete(externalId: string) {
+    if (!db) throw new Error('Database connection not available')
+    
     await db
       .delete(schema.users)
       .where(eq(schema.users.external_id, externalId))
@@ -94,6 +106,8 @@ export const userQueries = {
 
   // Get user with teams
   async getWithTeams(externalId: string) {
+    if (!db) throw new Error('Database connection not available')
+    
     const result = await db
       .select({
         user: schema.users,
@@ -124,6 +138,8 @@ export const userQueries = {
 export const teamQueries = {
   // Get team by ID
   async getById(teamId: string) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [team] = await db
       .select()
       .from(schema.teams)
@@ -135,6 +151,8 @@ export const teamQueries = {
 
   // Get team by email
   async getByEmail(email: string) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [team] = await db
       .select()
       .from(schema.teams)
@@ -152,6 +170,8 @@ export const teamQueries = {
     billing_email?: string
     metadata?: Record<string, any>
   }) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [team] = await db
       .insert(schema.teams)
       .values({
@@ -166,6 +186,8 @@ export const teamQueries = {
 
   // Update team
   async update(teamId: string, updates: Partial<typeof schema.teams.$inferInsert>) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [team] = await db
       .update(schema.teams)
       .set({
@@ -180,6 +202,8 @@ export const teamQueries = {
 
   // Get team members
   async getMembers(teamId: string) {
+    if (!db) throw new Error('Database connection not available')
+    
     const result = await db
       .select({
         user: schema.users,
@@ -200,6 +224,8 @@ export const teamQueries = {
 
   // Add user to team
   async addMember(teamId: string, userId: string, role: string = 'member', isDefault: boolean = false) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [userTeam] = await db
       .insert(schema.users_teams)
       .values({
@@ -217,6 +243,8 @@ export const teamQueries = {
 
   // Remove user from team
   async removeMember(teamId: string, userId: string) {
+    if (!db) throw new Error('Database connection not available')
+    
     await db
       .delete(schema.users_teams)
       .where(
@@ -229,6 +257,8 @@ export const teamQueries = {
 
   // Update member role
   async updateMemberRole(teamId: string, userId: string, role: string) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [userTeam] = await db
       .update(schema.users_teams)
       .set({
@@ -251,6 +281,8 @@ export const teamQueries = {
 export const fragmentQueries = {
   // Get fragment by ID
   async getById(fragmentId: string) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [fragment] = await db
       .select()
       .from(schema.fragments)
@@ -262,6 +294,8 @@ export const fragmentQueries = {
 
   // Get fragments by team
   async getByTeam(teamId: string, limit: number = 50, offset: number = 0) {
+    if (!db) throw new Error('Database connection not available')
+    
     const fragments = await db
       .select({
         fragment: schema.fragments,
@@ -285,6 +319,8 @@ export const fragmentQueries = {
 
   // Get fragments by user
   async getByUser(userId: string, limit: number = 50, offset: number = 0) {
+    if (!db) throw new Error('Database connection not available')
+    
     const fragments = await db
       .select()
       .from(schema.fragments)
@@ -310,6 +346,8 @@ export const fragmentQueries = {
     install_command?: string
     metadata?: Record<string, any>
   }) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [fragment] = await db
       .insert(schema.fragments)
       .values({
@@ -324,6 +362,8 @@ export const fragmentQueries = {
 
   // Update fragment
   async update(fragmentId: string, updates: Partial<typeof schema.fragments.$inferInsert>) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [fragment] = await db
       .update(schema.fragments)
       .set({
@@ -338,6 +378,8 @@ export const fragmentQueries = {
 
   // Delete fragment
   async delete(fragmentId: string) {
+    if (!db) throw new Error('Database connection not available')
+    
     await db
       .delete(schema.fragments)
       .where(eq(schema.fragments.id, fragmentId))
@@ -345,6 +387,8 @@ export const fragmentQueries = {
 
   // Get fragment executions
   async getExecutions(fragmentId: string, limit: number = 20) {
+    if (!db) throw new Error('Database connection not available')
+    
     const executions = await db
       .select()
       .from(schema.fragment_executions)
@@ -360,6 +404,8 @@ export const fragmentQueries = {
 export const sessionQueries = {
   // Get session by token
   async getByToken(sessionToken: string) {
+    if (!db) throw new Error('Database connection not available')
+    
     const result = await db
       .select({
         session: schema.sessions,
@@ -379,6 +425,8 @@ export const sessionQueries = {
     session_token: string
     expires_at: Date
   }) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [session] = await db
       .insert(schema.sessions)
       .values({
@@ -393,6 +441,8 @@ export const sessionQueries = {
 
   // Update session
   async update(sessionToken: string, updates: Partial<typeof schema.sessions.$inferInsert>) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [session] = await db
       .update(schema.sessions)
       .set({
@@ -407,6 +457,8 @@ export const sessionQueries = {
 
   // Delete session
   async delete(sessionToken: string) {
+    if (!db) throw new Error('Database connection not available')
+    
     await db
       .delete(schema.sessions)
       .where(eq(schema.sessions.session_token, sessionToken))
@@ -414,6 +466,8 @@ export const sessionQueries = {
 
   // Delete expired sessions
   async deleteExpired() {
+    if (!db) throw new Error('Database connection not available')
+    
     await db
       .delete(schema.sessions)
       .where(sql`expires_at < NOW()`)
@@ -433,6 +487,8 @@ export const auditLogQueries = {
     ip_address?: string
     user_agent?: string
   }) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [auditLog] = await db
       .insert(schema.audit_logs)
       .values({
@@ -446,6 +502,8 @@ export const auditLogQueries = {
 
   // Get audit logs by user
   async getByUser(userId: string, limit: number = 50, offset: number = 0) {
+    if (!db) throw new Error('Database connection not available')
+    
     const logs = await db
       .select()
       .from(schema.audit_logs)
@@ -459,6 +517,8 @@ export const auditLogQueries = {
 
   // Get audit logs by team
   async getByTeam(teamId: string, limit: number = 50, offset: number = 0) {
+    if (!db) throw new Error('Database connection not available')
+    
     const logs = await db
       .select()
       .from(schema.audit_logs)
@@ -471,10 +531,146 @@ export const auditLogQueries = {
   },
 }
 
+// Conversation queries
+export const conversationQueries = {
+  // Get conversation by ID
+  async getById(conversationId: string) {
+    if (!db) throw new Error('Database connection not available')
+    
+    const [conversation] = await db
+      .select()
+      .from(schema.conversations)
+      .where(eq(schema.conversations.id, conversationId))
+      .limit(1)
+    
+    return conversation || null
+  },
+
+  // Get conversations by user
+  async getByUser(userId: string, teamId?: string | null, limit: number = 20, offset: number = 0) {
+    if (!db) throw new Error('Database connection not available')
+    
+    let whereClause = eq(schema.conversations.user_id, userId)
+    if (teamId) {
+      whereClause = and(whereClause, eq(schema.conversations.team_id, teamId))
+    }
+    
+    const conversations = await db
+      .select({
+        conversation: schema.conversations,
+        user: {
+          id: schema.users.id,
+          first_name: schema.users.first_name,
+          last_name: schema.users.last_name,
+          full_name: schema.users.full_name,
+          avatar_url: schema.users.avatar_url,
+        },
+      })
+      .from(schema.conversations)
+      .innerJoin(schema.users, eq(schema.conversations.user_id, schema.users.id))
+      .where(whereClause)
+      .orderBy(desc(schema.conversations.updated_at))
+      .limit(limit)
+      .offset(offset)
+
+    return conversations
+  },
+
+  // Create new conversation
+  async create(conversationData: {
+    user_id: string
+    team_id?: string | null
+    title: string
+    template?: string
+    metadata?: Record<string, any>
+  }) {
+    if (!db) throw new Error('Database connection not available')
+    
+    const [conversation] = await db
+      .insert(schema.conversations)
+      .values({
+        ...conversationData,
+        created_at: new Date(),
+        updated_at: new Date(),
+      })
+      .returning()
+    
+    return conversation
+  },
+
+  // Update conversation
+  async update(conversationId: string, updates: Partial<typeof schema.conversations.$inferInsert>) {
+    if (!db) throw new Error('Database connection not available')
+    
+    const [conversation] = await db
+      .update(schema.conversations)
+      .set({
+        ...updates,
+        updated_at: new Date(),
+      })
+      .where(eq(schema.conversations.id, conversationId))
+      .returning()
+    
+    return conversation
+  },
+
+  // Delete conversation
+  async delete(conversationId: string) {
+    if (!db) throw new Error('Database connection not available')
+    
+    await db
+      .delete(schema.conversations)
+      .where(eq(schema.conversations.id, conversationId))
+  },
+
+  // Get conversation messages
+  async getMessages(conversationId: string, limit: number = 50, offset: number = 0) {
+    if (!db) throw new Error('Database connection not available')
+    
+    const messages = await db
+      .select()
+      .from(schema.conversation_messages)
+      .where(eq(schema.conversation_messages.conversation_id, conversationId))
+      .orderBy(asc(schema.conversation_messages.created_at))
+      .limit(limit)
+      .offset(offset)
+
+    return messages
+  },
+
+  // Add message to conversation
+  async addMessage(messageData: {
+    conversation_id: string
+    role: 'user' | 'assistant'
+    content: any[]
+    metadata?: Record<string, any>
+  }) {
+    if (!db) throw new Error('Database connection not available')
+    
+    const [message] = await db
+      .insert(schema.conversation_messages)
+      .values({
+        ...messageData,
+        created_at: new Date(),
+      })
+      .returning()
+    
+    // Update conversation's updated_at timestamp
+    await db
+      .update(schema.conversations)
+      .set({ updated_at: new Date() })
+      .where(eq(schema.conversations.id, messageData.conversation_id))
+    
+    return message
+  },
+}
+
 // Statistics queries
 export const statsQueries = {
   // Get user stats
   async getUserStats(userId: string) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [fragmentCount] = await db
       .select({ count: count() })
       .from(schema.fragments)
@@ -494,6 +690,8 @@ export const statsQueries = {
 
   // Get team stats
   async getTeamStats(teamId: string) {
+    if (!db) throw new Error('Database connection not available')
+    
     const [fragmentCount] = await db
       .select({ count: count() })
       .from(schema.fragments)

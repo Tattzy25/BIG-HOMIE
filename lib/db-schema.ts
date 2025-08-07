@@ -422,6 +422,154 @@ export const rate_limits = pgTable('rate_limits', {
   }),
 }))
 
+// Conversations table
+export const conversations = pgTable('conversations', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  user_id: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  team_id: uuid('team_id').references(() => teams.id, { onDelete: 'cascade' }),
+  title: varchar('title', { length: 255 }).notNull(),
+  template: varchar('template', { length: 100 }).default('nextjs-developer'),
+  metadata: jsonb('metadata').default({}),
+  created_at: timestamp('created_at', { withTimezone: true }).defaultNow(),
+  updated_at: timestamp('updated_at', { withTimezone: true }).defaultNow(),
+}, (table) => ({
+  userIdx: index('idx_conversations_user').on(table.user_id),
+  teamIdx: index('idx_conversations_team').on(table.team_id),
+  
+  // RLS Policies for conversations
+  createConversations: pgPolicy("create conversations", {
+    for: "insert",
+    to: "authenticated",
+    withCheck: sql`(user_id = auth.uid() OR EXISTS (
+      SELECT 1 FROM users u 
+      WHERE u.id = user_id 
+      AND u.external_id::uuid = auth.uid()
+    )) AND (team_id IS NULL OR EXISTS (
+      SELECT 1 FROM users_teams ut 
+      WHERE ut.team_id = team_id 
+      AND (ut.user_id = auth.uid() OR EXISTS (
+        SELECT 1 FROM users u 
+        WHERE u.id = ut.user_id 
+        AND u.external_id::uuid = auth.uid()
+      ))
+    ))`,
+  }),
+  
+  viewOwnConversations: pgPolicy("view own conversations", {
+    for: "select",
+    to: "authenticated",
+    using: sql`(user_id = auth.uid() OR EXISTS (
+      SELECT 1 FROM users u 
+      WHERE u.id = user_id 
+      AND u.external_id::uuid = auth.uid()
+    )) OR (team_id IS NOT NULL AND EXISTS (
+      SELECT 1 FROM users_teams ut 
+      WHERE ut.team_id = team_id 
+      AND (ut.user_id = auth.uid() OR EXISTS (
+        SELECT 1 FROM users u 
+        WHERE u.id = ut.user_id 
+        AND u.external_id::uuid = auth.uid()
+      ))
+    ))`,
+  }),
+  
+  updateOwnConversations: pgPolicy("update own conversations", {
+    for: "update",
+    to: "authenticated",
+    using: sql`(user_id = auth.uid() OR EXISTS (
+      SELECT 1 FROM users u 
+      WHERE u.id = user_id 
+      AND u.external_id::uuid = auth.uid()
+    )) OR (team_id IS NOT NULL AND EXISTS (
+      SELECT 1 FROM users_teams ut 
+      WHERE ut.team_id = team_id 
+      AND ut.role IN ('owner', 'admin')
+      AND (ut.user_id = auth.uid() OR EXISTS (
+        SELECT 1 FROM users u 
+        WHERE u.id = ut.user_id 
+        AND u.external_id::uuid = auth.uid()
+      ))
+    ))`,
+  }),
+  
+  deleteOwnConversations: pgPolicy("delete own conversations", {
+    for: "delete",
+    to: "authenticated",
+    using: sql`(user_id = auth.uid() OR EXISTS (
+      SELECT 1 FROM users u 
+      WHERE u.id = user_id 
+      AND u.external_id::uuid = auth.uid()
+    )) OR (team_id IS NOT NULL AND EXISTS (
+      SELECT 1 FROM users_teams ut 
+      WHERE ut.team_id = team_id 
+      AND ut.role IN ('owner', 'admin')
+      AND (ut.user_id = auth.uid() OR EXISTS (
+        SELECT 1 FROM users u 
+        WHERE u.id = ut.user_id 
+        AND u.external_id::uuid = auth.uid()
+      ))
+    ))`,
+  }),
+}))
+
+// Conversation messages table
+export const conversation_messages = pgTable('conversation_messages', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  conversation_id: uuid('conversation_id').references(() => conversations.id, { onDelete: 'cascade' }).notNull(),
+  role: varchar('role', { length: 20 }).notNull(), // 'user' or 'assistant'
+  content: jsonb('content').notNull(), // Array of message content
+  metadata: jsonb('metadata').default({}),
+  created_at: timestamp('created_at', { withTimezone: true }).defaultNow(),
+}, (table) => ({
+  conversationIdx: index('idx_conversation_messages_conversation').on(table.conversation_id),
+  createdAtIdx: index('idx_conversation_messages_created_at').on(table.created_at),
+  
+  // RLS Policies for conversation messages
+  viewConversationMessages: pgPolicy("view conversation messages", {
+    for: "select",
+    to: "authenticated",
+    using: sql`EXISTS (
+      SELECT 1 FROM conversations c
+      WHERE c.id = conversation_id 
+      AND ((c.user_id = auth.uid() OR EXISTS (
+        SELECT 1 FROM users u 
+        WHERE u.id = c.user_id 
+        AND u.external_id::uuid = auth.uid()
+      )) OR (c.team_id IS NOT NULL AND EXISTS (
+        SELECT 1 FROM users_teams ut 
+        WHERE ut.team_id = c.team_id 
+        AND (ut.user_id = auth.uid() OR EXISTS (
+          SELECT 1 FROM users u 
+          WHERE u.id = ut.user_id 
+          AND u.external_id::uuid = auth.uid()
+        ))
+      )))
+    )`,
+  }),
+  
+  createConversationMessages: pgPolicy("create conversation messages", {
+    for: "insert",
+    to: "authenticated",
+    withCheck: sql`EXISTS (
+      SELECT 1 FROM conversations c
+      WHERE c.id = conversation_id 
+      AND ((c.user_id = auth.uid() OR EXISTS (
+        SELECT 1 FROM users u 
+        WHERE u.id = c.user_id 
+        AND u.external_id::uuid = auth.uid()
+      )) OR (c.team_id IS NOT NULL AND EXISTS (
+        SELECT 1 FROM users_teams ut 
+        WHERE ut.team_id = c.team_id 
+        AND (ut.user_id = auth.uid() OR EXISTS (
+          SELECT 1 FROM users u 
+          WHERE u.id = ut.user_id 
+          AND u.external_id::uuid = auth.uid()
+        ))
+      )))
+    )`,
+  }),
+}))
+
 // Audit logs
 export const audit_logs = pgTable('audit_logs', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -561,5 +709,7 @@ export const schema = {
   fragment_executions,
   api_keys,
   rate_limits,
+  conversations,
+  conversation_messages,
   audit_logs,
 }

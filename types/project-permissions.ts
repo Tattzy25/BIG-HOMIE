@@ -1,4 +1,3 @@
-// LEGENDARY PROJECT PERMISSIONS TYPES
 // Type-safe definitions for the project permissions system
 
 export type ProjectRole = 'owner' | 'admin' | 'editor' | 'viewer';

@@ -26,7 +26,7 @@ export type LLMModelConfig = {
   maxTokens?: number
 }
 
-export function getModelClient(model: LLMModel, config: LLMModelConfig): LanguageModel {
+export function getModelClient(model: LLMModel, config: LLMModelConfig): any {
   const { id: modelNameString, providerId } = model
   const { apiKey, baseURL } = config
 

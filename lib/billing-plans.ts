@@ -11,6 +11,7 @@ export interface BillingPlan {
     aiTokens: number // per month (only if not using BYOK)
     teamMembers: number
     privateFragments: number
+    conversations: number // per month
   }
   overageRates: {
     executions: number // per execution
@@ -43,7 +44,8 @@ export const BILLING_PLANS: BillingPlan[] = [
       storage: 1000,
       aiTokens: 10000,
       teamMembers: 1,
-      privateFragments: 5
+      privateFragments: 5,
+      conversations: 5
     },
     overageRates: {
       executions: 0.10,
@@ -71,7 +73,8 @@ export const BILLING_PLANS: BillingPlan[] = [
       storage: 5000,
       aiTokens: 30000,
       teamMembers: 2,
-      privateFragments: -1 // unlimited
+      privateFragments: -1, // unlimited
+      conversations: 20
     },
     overageRates: {
       executions: 0.08,
@@ -102,7 +105,8 @@ export const BILLING_PLANS: BillingPlan[] = [
       storage: 25000,
       aiTokens: 150000,
       teamMembers: 5,
-      privateFragments: -1
+      privateFragments: -1,
+      conversations: -1 // unlimited
     },
     overageRates: {
       executions: 0.06,
@@ -116,7 +120,8 @@ export const BILLING_PLANS: BillingPlan[] = [
 export const RESOURCE_TYPES = {
   EXECUTIONS: 'executions',
   STORAGE: 'storage',
-  AI_TOKENS: 'ai_tokens'
+  AI_TOKENS: 'ai_tokens',
+  CONVERSATIONS: 'conversations'
 } as const
 
 export type ResourceType = typeof RESOURCE_TYPES[keyof typeof RESOURCE_TYPES]

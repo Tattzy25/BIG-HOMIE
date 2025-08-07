@@ -18,6 +18,8 @@ export class BillingService {
     const subscription = await this.getCurrentSubscription(userId, teamId)
     
     // Record the usage
+    if (!db) throw new Error('Database connection not available')
+    
     await db.insert(usageRecords).values({
       user_id: userId,
       team_id: teamId,
@@ -35,6 +37,8 @@ export class BillingService {
   
   // Get current subscription for user/team
   static async getCurrentSubscription(userId: string, teamId?: string | null) {
+    if (!db) throw new Error('Database connection not available')
+    
     const query = teamId 
       ? eq(subscriptions.team_id, teamId)
       : eq(subscriptions.user_id, userId)
@@ -59,6 +63,8 @@ export class BillingService {
     subscriptionId: string | null,
     billingPeriod: string
   ) {
+    if (!db) throw new Error('Database connection not available')
+    
     // Get current usage for the period
     const usageQuery = await db
       .select({
@@ -71,29 +77,29 @@ export class BillingService {
         eq(usageRecords.billing_period, billingPeriod)
       ))
       .groupBy(usageRecords.resource_type)
-    
+
     const usage = usageQuery.reduce((acc, row) => {
-      acc[row.resource_type] = parseInt(row.total_quantity || '0')
+      acc[row.resource_type] = parseInt((row.total_quantity || 0).toString())
       return acc
     }, {} as Record<string, number>)
-    
+
     // Get subscription limits
     const subscription = subscriptionId 
       ? await db.select().from(subscriptions).where(eq(subscriptions.id, subscriptionId)).limit(1)
       : null
-    
+
     const plan = subscription?.[0] 
       ? await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.id, subscription[0].plan_id)).limit(1)
       : null
-    
+
     const planLimits = plan?.[0]?.limits as any || BILLING_PLANS[0].limits
-    
+
     // Calculate overage charges
     const overageCharges = 
       calculateOverageCharges(usage.executions || 0, planLimits.executions, 0.10) +
       calculateOverageCharges(usage.storage || 0, planLimits.storage, 0.05) +
       calculateOverageCharges(usage.ai_tokens || 0, planLimits.aiTokens, 0.002)
-    
+
     // Upsert usage summary
     await db.insert(usageSummaries).values({
       user_id: userId,
@@ -127,6 +133,8 @@ export class BillingService {
     resourceType: ResourceType,
     quantity: number = 1
   ): Promise<{ allowed: boolean; reason?: string }> {
+    if (!db) throw new Error('Database connection not available')
+    
     const billingPeriod = new Date().toISOString().slice(0, 7)
     
     // Get current usage summary
@@ -150,16 +158,16 @@ export class BillingService {
     
     switch (resourceType) {
       case 'executions':
-        currentUsage = summary.executions_used
-        limit = summary.executions_limit
+        currentUsage = summary.executions_used || 0
+        limit = summary.executions_limit || 0
         break
       case 'storage':
-        currentUsage = summary.storage_used_mb
-        limit = summary.storage_limit_mb
+        currentUsage = summary.storage_used_mb || 0
+        limit = summary.storage_limit_mb || 0
         break
       case 'ai_tokens':
-        currentUsage = summary.ai_tokens_used
-        limit = summary.ai_tokens_limit
+        currentUsage = summary.ai_tokens_used || 0
+        limit = summary.ai_tokens_limit || 0
         break
       default:
         return { allowed: true }
@@ -183,6 +191,8 @@ export class BillingService {
   
   // Get usage statistics for user
   static async getUserUsage(userId: string, teamId?: string | null) {
+    if (!db) throw new Error('Database connection not available')
+    
     const billingPeriod = new Date().toISOString().slice(0, 7)
     
     const [summary] = await db
@@ -220,6 +230,8 @@ export class BillingService {
     planId: string,
     stripeSubscriptionId?: string
   ) {
+    if (!db) throw new Error('Database connection not available')
+    
     const plan = getPlanById(planId)
     if (!plan) {
       throw new Error('Invalid plan ID')
@@ -243,6 +255,8 @@ export class BillingService {
   
   // Cancel subscription
   static async cancelSubscription(subscriptionId: string, cancelAtPeriodEnd: boolean = true) {
+    if (!db) throw new Error('Database connection not available')
+    
     return await db
       .update(subscriptions)
       .set({
