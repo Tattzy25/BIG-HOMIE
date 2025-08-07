@@ -1,7 +1,7 @@
 'use client'
 
-import { ViewType } from '@/components/clerk-auth'
-import { AuthDialog } from '@/components/clerk-auth-dialog'
+import { ViewType } from '@stackframe/stack'
+import { AuthDialog } from '@/components/stack-auth-dialog'
 import { Chat } from '@/components/chat'
 import { ChatInput } from '@/components/chat-input'
 import { ChatPicker } from '@/components/chat-picker'
@@ -88,7 +88,7 @@ export default function Home() {
             fragment,
             userID: session?.user_id || session?.user?.id,
             teamID: userTeam?.id,
-            accessToken: session?.access_token || 'clerk-token-placeholder',
+            accessToken: session?.access_token || '',
           }),
         })
 
@@ -214,7 +214,7 @@ export default function Home() {
   }
 
   function logout() {
-    // Use Clerk's signOut instead of Supabase
+    // Use Stack Auth signout instead of Supabase
     window.location.href = '/api/auth/signout'
   }
 
@@ -317,7 +317,7 @@ export default function Home() {
         </div>
         <Preview
           teamID={userTeam?.id}
-          accessToken={session?.access_token || 'clerk-token-placeholder'}
+          accessToken={session?.access_token || ''}
           selectedTab={currentTab}
           onSelectedTabChange={setCurrentTab}
           isChatLoading={isLoading}

@@ -20,7 +20,9 @@ const db = drizzle(sql, { schema })
 
 async function runMigration() {
   try {
-    console.log('🚀 Starting database migration...')
+    if (process.env.NODE_ENV === 'development') {
+  console.log('🚀 Starting database migration...')
+}
     
     // Read and execute the migration SQL
     const migrationPath = path.join(__dirname, 'drizzle-migration.sql')
@@ -32,25 +34,35 @@ async function runMigration() {
       .map(stmt => stmt.trim())
       .filter(stmt => stmt.length > 0)
     
+    if (process.env.NODE_ENV === 'development') {
     console.log(`📝 Executing ${statements.length} migration statements...`)
+  }
     
     for (const statement of statements) {
       if (statement.trim()) {
         try {
           await sql`${statement}`
-          console.log('✅ Executed:', statement.substring(0, 50) + '...')
+          if (process.env.NODE_ENV === 'development') {
+        console.log('✅ Executed:', statement.substring(0, 50) + '...')
+      }
         } catch (error: any) {
           // Log but continue for statements that might already exist
-          console.log('⚠️  Warning:', statement.substring(0, 50) + '...', error.message)
+          if (process.env.NODE_ENV === 'development') {
+        console.log('⚠️  Warning:', statement.substring(0, 50) + '...', error.message)
+      }
         }
       }
     }
     
+    if (process.env.NODE_ENV === 'development') {
     console.log('✅ Database migration completed successfully!')
+  }
     
     // Test the connection by querying a table
     const result = await sql`SELECT COUNT(*) as count FROM users`
+    if (process.env.NODE_ENV === 'development') {
     console.log(`📊 Users table has ${result[0].count} records`)
+  }
     
   } catch (error) {
     console.error('❌ Migration failed:', error)

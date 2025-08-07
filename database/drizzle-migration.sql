@@ -1,5 +1,5 @@
 -- Drizzle Migration Script for Neon Database
--- This script creates all tables with the new Clerk user fields and proper indexing
+-- This script creates all tables with the new Stack Auth user fields and proper indexing
 
 -- Enable necessary extensions
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
@@ -20,10 +20,10 @@ DROP TABLE IF EXISTS users_teams CASCADE;
 DROP TABLE IF EXISTS teams CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
 
--- Users table with all Clerk fields
+-- Users table with all Stack Auth fields
 CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    external_id VARCHAR(255) UNIQUE, -- Clerk user ID
+    external_id VARCHAR(255) UNIQUE, -- Stack Auth user ID
     email VARCHAR(255) UNIQUE NOT NULL,
     email_verified BOOLEAN DEFAULT FALSE,
     first_name VARCHAR(255),
@@ -39,7 +39,7 @@ CREATE TABLE users (
     two_factor_enabled BOOLEAN DEFAULT FALSE,
     public_metadata JSONB DEFAULT '{}',
     unsafe_metadata JSONB DEFAULT '{}',
-    provider VARCHAR(50) DEFAULT 'clerk',
+    provider VARCHAR(50) DEFAULT 'stack',
     provider_id VARCHAR(255),
     last_sign_in_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -241,13 +241,13 @@ INSERT INTO users (
     created_at,
     updated_at
 ) VALUES (
-    'admin_clerk_id',
+    'admin_stack_id',
     'admin@codehomie.com',
     true,
     'Admin',
     'User',
     'Admin User',
-    'clerk',
+    'stack',
     NOW(),
     NOW()
 ) ON CONFLICT (email) DO NOTHING;

@@ -21,7 +21,7 @@ import {
   GitHubLogoIcon,
   TwitterLogoIcon,
 } from '@radix-ui/react-icons'
-import { useAuth, useUser } from '@clerk/nextjs'
+import { useUser } from '@stackframe/stack'
 import { ArrowRight, LogOut, Trash, Undo } from 'lucide-react'
 import Link from 'next/link'
 
@@ -42,8 +42,7 @@ export function NavBar({
   onUndo: () => void
   canUndo: boolean
 }) {
-  const { isSignedIn } = useAuth()
-  const { user } = useUser()
+  const user = useUser()
   return (
     <nav className="w-full flex bg-background py-4">
       <div className="flex flex-1 items-center">
@@ -98,7 +97,7 @@ export function NavBar({
             <TooltipContent>Toggle theme</TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        {isSignedIn && user ? (
+        {user ? (
           <DropdownMenu>
             <TooltipProvider>
               <Tooltip delayDuration={0}>
@@ -107,10 +106,10 @@ export function NavBar({
                     <Avatar className="w-8 h-8">
                       <AvatarImage
                         src={
-                          user.imageUrl ||
-                          'https://avatar.vercel.sh/' + user.primaryEmailAddress?.emailAddress
+                          user.profileImageUrl ||
+                          'https://avatar.vercel.sh/' + user.primaryEmail
                         }
-                        alt={user.primaryEmailAddress?.emailAddress || 'User'}
+                        alt={user.primaryEmail || 'User'}
                       />
                     </Avatar>
                   </DropdownMenuTrigger>
@@ -122,7 +121,7 @@ export function NavBar({
               <DropdownMenuLabel className="flex flex-col">
                 <span className="text-sm">My Account</span>
                 <span className="text-xs text-muted-foreground">
-                  {user.primaryEmailAddress?.emailAddress}
+                  {user.primaryEmail}
                 </span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />

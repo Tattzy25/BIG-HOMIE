@@ -1,28 +1,43 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { stackServerApp } from './stack';
 
-const isProtectedRoute = createRouteMatcher([
-  '/api/chat(.*)',
-  '/api/generate(.*)',
-  '/api/sandbox(.*)',
-])
+const protectedRoutes = [
+  '/api/chat',
+  '/api/generate',
+  '/api/sandbox',
+  '/protected',
+];
 
-// Configure authorized parties for enhanced security
-const getAuthorizedParties = () => {
-  const parties = ['http://localhost:3000', 'https://localhost:3000']
+export async function middleware(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
   
-  // Add production domain if configured
-  if (process.env.NEXT_PUBLIC_SITE_URL) {
-    parties.push(`https://${process.env.NEXT_PUBLIC_SITE_URL}`)
+  // Check if the current path is protected
+  const isProtectedRoute = protectedRoutes.some(route => 
+    pathname.startsWith(route)
+  )
+
+  if (isProtectedRoute) {
+    const user = await stackServerApp.getUser();
+    
+    if (!user) {
+      // Return 401 Unauthorized for API routes
+      if (pathname.startsWith('/api/')) {
+        return NextResponse.json(
+          { error: 'Authentication required' },
+          { status: 401 }
+        )
+      }
+      
+      // Redirect to sign-in for non-API routes
+      const signInUrl = new URL('/handler/sign-in', request.url)
+      signInUrl.searchParams.set('redirect_url', pathname)
+      return NextResponse.redirect(signInUrl)
+    }
   }
-  
-  return parties
-}
 
-export default clerkMiddleware((auth, req) => {
-  if (isProtectedRoute(req)) auth().protect()
-}, {
-  authorizedParties: getAuthorizedParties()
-})
+  return NextResponse.next()
+}
 
 export const config = {
   matcher: [

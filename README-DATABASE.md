@@ -7,14 +7,14 @@ This guide explains how to set up and manage the Neon database for the Code Homi
 The application uses:
 - **Neon Database**: PostgreSQL-compatible serverless database
 - **Drizzle ORM**: Type-safe database toolkit
-- **Clerk Authentication**: User management and authentication
+- **Stack Auth**: User management and authentication
 
 ## Database Schema
 
 The database includes the following tables:
 
 ### Core Tables
-- `users` - User profiles with Clerk integration
+- `users` - User profiles with Stack Auth integration
 - `teams` - Team/organization management
 - `users_teams` - Many-to-many relationship between users and teams
 - `sessions` - User session management
@@ -40,14 +40,14 @@ Ensure your `.env.local` file contains:
 
 ```env
 # Neon Database
-DATABASE_URL=your_neon_database_url
-NEON_DATABASE_URL=your_neon_database_url
+DATABASE_URL=
+NEON_DATABASE_URL=
 
-# Clerk Authentication
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
-CLERK_SECRET_KEY=your_clerk_secret_key
-NEXT_PUBLIC_CLERK_SIGN_IN_URL=https://codehomie.chat/sign-in
-NEXT_PUBLIC_CLERK_SIGN_UP_URL=https://codehomie.chat/sign-up
+# Stack Auth Authentication
+STACK_PROJECT_ID=
+STACK_SECRET_SERVER_KEY=
+STACK_PUBLISHABLE_CLIENT_KEY=
+NEXT_PUBLIC_STACK_URL=https://app.stack-auth.com
 ```
 
 ### 2. Install Dependencies
@@ -78,13 +78,13 @@ The setup script will:
 
 ### User Synchronization
 
-The application automatically syncs Clerk users with the local database:
+The application automatically syncs Stack Auth users with the local database:
 
 ```typescript
 import { syncUserWithDatabase } from '@/lib/user-sync'
 
-// Sync user data from Clerk to local database
-const dbUser = await syncUserWithDatabase(clerkUser)
+// Sync user data from Stack Auth to local database
+const dbUser = await syncUserWithDatabase(stackUser)
 ```
 
 ### Database Queries
@@ -128,7 +128,7 @@ When updating the database schema:
 - Review Neon database logs
 
 ### Authentication Issues
-- Verify Clerk configuration
+- Verify Stack Auth configuration
 - Check user sync process in `lib/user-sync.ts`
 - Review session API in `app/api/auth/session/route.ts`
 
@@ -169,4 +169,4 @@ For database-related issues:
 2. Review Neon database metrics
 3. Verify environment variables
 4. Test database connectivity
-5. Check Clerk webhook configuration
+5. Check Stack Auth webhook configuration

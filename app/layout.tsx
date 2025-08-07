@@ -2,7 +2,8 @@ import './globals.css'
 import { PostHogProvider, ThemeProvider } from './providers'
 import { Toaster } from '@/components/ui/toaster'
 import { Analytics } from '@vercel/analytics/next'
-import { ClerkProvider } from '@clerk/nextjs'
+import { StackProvider, StackTheme } from '@stackframe/stack';
+import { stackServerApp } from '@/stack';
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 
@@ -19,23 +20,25 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <ClerkProvider>
-      <html lang="en" suppressHydrationWarning>
-        <PostHogProvider>
-          <body className={inter.className}>
-            <ThemeProvider
-              attribute="class"
-              defaultTheme="dark"
-              enableSystem
-              disableTransitionOnChange
-            >
-              {children}
-            </ThemeProvider>
-            <Toaster />
-            <Analytics />
-          </body>
-        </PostHogProvider>
-      </html>
-    </ClerkProvider>
+    <html lang="en" suppressHydrationWarning>
+      <PostHogProvider>
+        <body className={inter.className}>
+          <StackProvider app={stackServerApp}>
+            <StackTheme>
+              <ThemeProvider
+                attribute="class"
+                defaultTheme="dark"
+                enableSystem
+                disableTransitionOnChange
+              >
+                {children}
+              </ThemeProvider>
+            </StackTheme>
+          </StackProvider>
+          <Toaster />
+          <Analytics />
+        </body>
+      </PostHogProvider>
+    </html>
   )
 }

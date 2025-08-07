@@ -5,6 +5,7 @@ import { createMistral } from '@ai-sdk/mistral'
 import { createOpenAI } from '@ai-sdk/openai'
 import { createOllama } from 'ollama-ai-provider'
 import { createFireworks } from '@ai-sdk/fireworks'
+import type { LanguageModel } from 'ai'
 
 export type LLMModel = {
   id: string
@@ -25,7 +26,7 @@ export type LLMModelConfig = {
   maxTokens?: number
 }
 
-export function getModelClient(model: LLMModel, config: LLMModelConfig) {
+export function getModelClient(model: LLMModel, config: LLMModelConfig): LanguageModel {
   const { id: modelNameString, providerId } = model
   const { apiKey, baseURL } = config
 

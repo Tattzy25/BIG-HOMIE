@@ -1,7 +1,6 @@
-import { useAuth as useClerkAuth, useUser } from '@clerk/nextjs'
+import { useUser } from '@stackframe/stack'
 import { db } from './database'
 import { sql } from 'drizzle-orm'
-import { ViewType } from '@/components/clerk-auth'
 import { usePostHog } from 'posthog-js/react'
 import { useState, useEffect } from 'react'
 
@@ -92,7 +91,7 @@ export async function getUserTeam(
 
 export function useAuth(
   setAuthDialog: (value: boolean) => void,
-  setAuthView: (value: ViewType) => void,
+  setAuthView: (value: string) => void,
 ) {
   const [session, setSession] = useState<UserSession | null>(null)
   const [userTeam, setUserTeam] = useState<UserTeam | undefined>(undefined)
@@ -100,25 +99,73 @@ export function useAuth(
   const posthog = usePostHog()
 
   useEffect(() => {
-    // Check for existing session
+    // Check for existing session using Stack Auth client
     const checkSession = async () => {
       try {
-        // For client-side, we'll use a different approach
-        // This is a simplified version - in production, you'd use proper session management
-        const response = await fetch('/api/auth/session')
-        if (response.ok) {
-          const data = await response.json()
-          if (data.session) {
-            setSession(data.session)
-            const team = await getUserTeam(data.session)
-            setUserTeam(team)
-            
-            posthog.identify(data.session.user_id || data.session.user?.id, {
-              email: data.session.email || data.session.user?.email,
-              user_id: data.session.user_id || data.session.user?.id,
-            })
-            posthog.capture('sign_in')
+        const { stackClientApp } = await import('@/stack-client')
+        const user = await stackClientApp.getUser()
+        
+        if (user) {
+          // Map Stack Auth user to our session format
+          const session: UserSession = {
+            user_id: user.id,
+            external_id: user.id,
+            email: user.primaryEmail || '',
+            email_verified: user.primaryEmailVerified || false,
+            first_name: user.displayName?.split(' ')[0] || '',
+            last_name: user.displayName?.split(' ').slice(1).join(' ') || '',
+            full_name: user.displayName || '',
+            username: user.username || '',
+            avatar_url: user.profileImageUrl || '',
+            has_image: !!user.profileImageUrl,
+            provider: 'stack',
+            primary_email_address: user.primaryEmail || '',
+            primary_phone_number: user.primaryPhoneNumber || '',
+            primary_web3_wallet: user.primaryWeb3Wallet || '',
+            phone_number_verified: user.primaryPhoneNumberVerified || false,
+            two_factor_enabled: false,
+            public_metadata: user.clientMetadata || {},
+            unsafe_metadata: user.serverMetadata || {},
+            access_token: '',
+            session_id: '',
+            session_status: 'active',
+            created_at: user.createdAt?.toISOString() || new Date().toISOString(),
+            last_sign_in_at: user.lastActiveAt?.toISOString() || new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            user: {
+              id: user.id,
+              external_id: user.id,
+              email: user.primaryEmail || '',
+              emailVerified: user.primaryEmailVerified || false,
+              firstName: user.displayName?.split(' ')[0] || '',
+              lastName: user.displayName?.split(' ').slice(1).join(' ') || '',
+              fullName: user.displayName || '',
+              username: user.username || '',
+              avatarUrl: user.profileImageUrl || '',
+              hasImage: !!user.profileImageUrl,
+              provider: 'stack',
+              primaryEmailAddress: user.primaryEmail || '',
+              primaryPhoneNumber: user.primaryPhoneNumber || '',
+              primaryWeb3Wallet: user.primaryWeb3Wallet || '',
+              phoneNumberVerified: user.primaryPhoneNumberVerified || false,
+              twoFactorEnabled: false,
+              publicMetadata: user.clientMetadata || {},
+              unsafeMetadata: user.serverMetadata || {},
+              lastSignInAt: user.lastActiveAt?.toISOString() || new Date().toISOString(),
+              createdAt: user.createdAt?.toISOString() || new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            }
           }
+          
+          setSession(session)
+          const team = await getUserTeam(session)
+          setUserTeam(team)
+          
+          posthog.identify(user.id, {
+            email: user.primaryEmail,
+            user_id: user.id,
+          })
+          posthog.capture('sign_in')
         }
       } catch (error) {
         console.error('Failed to check session:', error)
@@ -127,35 +174,80 @@ export function useAuth(
 
     checkSession()
 
-    // Listen for auth events (simplified for demo)
-    const handleAuthChange = (event: string, data?: any) => {
-      if (event === 'SIGNED_IN') {
-        setSession(data.session)
-        getUserTeam(data.session).then(setUserTeam)
+    // Listen for Stack Auth auth changes
+    const unsubscribe = stackClientApp.subscribeToAuthStateChange((user) => {
+      if (user) {
+        // User signed in
+        const session: UserSession = {
+          user_id: user.id,
+          external_id: user.id,
+          email: user.primaryEmail || '',
+          email_verified: user.primaryEmailVerified || false,
+          first_name: user.displayName?.split(' ')[0] || '',
+          last_name: user.displayName?.split(' ').slice(1).join(' ') || '',
+          full_name: user.displayName || '',
+          username: user.username || '',
+          avatar_url: user.profileImageUrl || '',
+          has_image: !!user.profileImageUrl,
+          provider: 'stack',
+          primary_email_address: user.primaryEmail || '',
+          primary_phone_number: user.primaryPhoneNumber || '',
+          primary_web3_wallet: user.primaryWeb3Wallet || '',
+          phone_number_verified: user.primaryPhoneNumberVerified || false,
+          two_factor_enabled: false,
+          public_metadata: user.clientMetadata || {},
+          unsafe_metadata: user.serverMetadata || {},
+          access_token: '',
+          session_id: '',
+          session_status: 'active',
+          created_at: user.createdAt?.toISOString() || new Date().toISOString(),
+          last_sign_in_at: user.lastActiveAt?.toISOString() || new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          user: {
+            id: user.id,
+            external_id: user.id,
+            email: user.primaryEmail || '',
+            emailVerified: user.primaryEmailVerified || false,
+            firstName: user.displayName?.split(' ')[0] || '',
+            lastName: user.displayName?.split(' ').slice(1).join(' ') || '',
+            fullName: user.displayName || '',
+            username: user.username || '',
+            avatarUrl: user.profileImageUrl || '',
+            hasImage: !!user.profileImageUrl,
+            provider: 'stack',
+            primaryEmailAddress: user.primaryEmail || '',
+            primaryPhoneNumber: user.primaryPhoneNumber || '',
+            primaryWeb3Wallet: user.primaryWeb3Wallet || '',
+            phoneNumberVerified: user.primaryPhoneNumberVerified || false,
+            twoFactorEnabled: false,
+            publicMetadata: user.clientMetadata || {},
+            unsafeMetadata: user.serverMetadata || {},
+            lastSignInAt: user.lastActiveAt?.toISOString() || new Date().toISOString(),
+            createdAt: user.createdAt?.toISOString() || new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }
+        }
+        
+        setSession(session)
+        getUserTeam(session).then(setUserTeam)
         setAuthDialog(false)
-        posthog.identify(data.session.user_id || data.session.user?.id, {
-          email: data.session.email || data.session.user?.email,
-          user_id: data.session.user_id || data.session.user?.id,
+        posthog.identify(user.id, {
+          email: user.primaryEmail,
+          user_id: user.id,
         })
         posthog.capture('sign_in')
-      } else if (event === 'SIGNED_OUT') {
+      } else {
+        // User signed out
         setSession(null)
         setUserTeam(undefined)
         setAuthView('sign_in')
         posthog.capture('sign_out')
         posthog.reset()
       }
-    }
-
-    // Add event listener for auth changes
-    const handleAuthChangeEvent = (e: CustomEvent) => {
-      handleAuthChange(e.detail.event, e.detail.data)
-    }
-    
-    window.addEventListener('auth:change', handleAuthChangeEvent as EventListener)
+    })
 
     return () => {
-      window.removeEventListener('auth:change', handleAuthChangeEvent as EventListener)
+      unsubscribe()
     }
   }, [setAuthDialog, setAuthView, posthog])
 
@@ -167,18 +259,93 @@ export function useAuth(
 
 // Server-side auth utilities
 export async function getCurrentUser(): Promise<UserSession | null> {
-  // This will be replaced with Clerk's server-side auth
-  // For now, return null - Clerk will handle this
-  return null
+  try {
+    // Import Stack Auth server-side utilities
+    const { stackServerApp } = await import('@/stack')
+    
+    // Get the current user from Stack Auth
+    const user = await stackServerApp.getUser()
+    if (!user) return null
+    
+    // Sync user with database
+    const { syncUserWithDatabase } = await import('./user-sync')
+    const dbUser = await syncUserWithDatabase(user)
+    
+    if (!dbUser) return null
+    
+    // Map Stack Auth user to our UserSession format
+    return {
+      user_id: dbUser.id,
+      external_id: user.id,
+      email: user.primaryEmail || '',
+      email_verified: user.primaryEmailVerified || false,
+      first_name: user.displayName?.split(' ')[0] || '',
+      last_name: user.displayName?.split(' ').slice(1).join(' ') || '',
+      full_name: user.displayName || '',
+      username: user.username || '',
+      avatar_url: user.profileImageUrl || '',
+      has_image: !!user.profileImageUrl,
+      provider: 'stack',
+      primary_email_address: user.primaryEmail || '',
+      primary_phone_number: user.primaryPhoneNumber || '',
+      primary_web3_wallet: user.primaryWeb3Wallet || '',
+      phone_number_verified: user.primaryPhoneNumberVerified || false,
+      two_factor_enabled: false,
+      public_metadata: user.clientMetadata || {},
+      unsafe_metadata: user.serverMetadata || {},
+      access_token: '', // Will be handled by Stack Auth
+      session_id: '', // Will be handled by Stack Auth
+      session_status: 'active',
+      created_at: user.createdAt?.toISOString() || new Date().toISOString(),
+      last_sign_in_at: user.lastActiveAt?.toISOString() || new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      user: {
+        id: dbUser.id,
+        external_id: user.id,
+        email: user.primaryEmail || '',
+        emailVerified: user.primaryEmailVerified || false,
+        firstName: user.displayName?.split(' ')[0] || '',
+        lastName: user.displayName?.split(' ').slice(1).join(' ') || '',
+        fullName: user.displayName || '',
+        username: user.username || '',
+        avatarUrl: user.profileImageUrl || '',
+        hasImage: !!user.profileImageUrl,
+        provider: 'stack',
+        primaryEmailAddress: user.primaryEmail || '',
+        primaryPhoneNumber: user.primaryPhoneNumber || '',
+        primaryWeb3Wallet: user.primaryWeb3Wallet || '',
+        phoneNumberVerified: user.primaryPhoneNumberVerified || false,
+        twoFactorEnabled: false,
+        publicMetadata: user.clientMetadata || {},
+        unsafeMetadata: user.serverMetadata || {},
+        lastSignInAt: user.lastActiveAt?.toISOString() || new Date().toISOString(),
+        createdAt: user.createdAt?.toISOString() || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      }
+    }
+  } catch (error) {
+    console.error('Error getting current user:', error)
+    return null
+  }
 }
 
 export async function logout(): Promise<void> {
-  // Use Clerk's signOut method from useClerkAuth hook
-  if (typeof window !== 'undefined') {
-    // This should be called from a component that has access to useClerkAuth
-    // For now, we'll just dispatch the event
-    window.dispatchEvent(new CustomEvent('auth:change', {
-      detail: { event: 'SIGNED_OUT' }
-    }))
+  try {
+    if (typeof window !== 'undefined') {
+      // Client-side logout
+      const { stackClientApp } = await import('@/stack')
+      await stackClientApp.signOut()
+      
+      // Dispatch auth change event
+      window.dispatchEvent(new CustomEvent('auth:change', {
+        detail: { event: 'SIGNED_OUT' }
+      }))
+    } else {
+      // Server-side logout - handled by Stack Auth redirect
+      const { stackServerApp } = await import('@/stack')
+      await stackServerApp.signOut()
+    }
+  } catch (error) {
+    console.error('Error during logout:', error)
   }
 }

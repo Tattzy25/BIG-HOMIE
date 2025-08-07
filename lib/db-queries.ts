@@ -1,12 +1,12 @@
 import { db, schema } from './database'
 import { eq, and, desc, asc, count, sql } from 'drizzle-orm'
-import type { User } from '@clerk/nextjs/server'
+import type { User } from '@stackframe/stack'
 
 // User queries
 export const userQueries = {
-  // Get user by external ID (Clerk ID)
+  // Get user by external ID (Stack Auth ID)
   async getByExternalId(externalId: string) {
-    const [user] = await db
+    const [user] = await db!
       .select()
       .from(schema.users)
       .where(eq(schema.users.external_id, externalId))
@@ -28,7 +28,7 @@ export const userQueries = {
 
   // Get user by username
   async getByUsername(username: string) {
-    const [user] = await db
+    const [user] = await db!
       .select()
       .from(schema.users)
       .where(eq(schema.users.username, username))

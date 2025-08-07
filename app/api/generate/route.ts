@@ -5,7 +5,8 @@ import { toPrompt } from '@/lib/prompt'
 import ratelimit from '@/lib/ratelimit'
 import { fragmentSchema as schema } from '@/lib/schema'
 import { Templates } from '@/lib/templates'
-import { streamObject, LanguageModel, CoreMessage } from 'ai'
+import { streamObject, CoreMessage } from 'ai'
+import type { LanguageModel } from 'ai'
 
 export const maxDuration = 60
 

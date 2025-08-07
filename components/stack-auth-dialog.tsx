@@ -1,4 +1,3 @@
-import Auth, { ViewType } from './clerk-auth'
 import Logo from './logo'
 import { validateEmail } from '@/app/actions/validate-email'
 import {
@@ -8,7 +7,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden'
-import { useAuth, useUser, useClerk } from '@clerk/nextjs'
+import { useUser, useStackApp } from '@stackframe/stack'
 
 export function AuthDialog({
   open,
@@ -28,11 +27,10 @@ export function AuthDialog({
             Sign in or create an account to continue
           </DialogDescription>
         </VisuallyHidden>
-        <Auth
-          providers={['github']}
-          socialLayout="vertical"
-          view="sign_in"
-          redirectTo="/"
+        <iframe 
+          src="/handler/sign-in" 
+          className="w-full h-[400px] border-none"
+          title="Sign In"
         />
       </DialogContent>
     </Dialog>

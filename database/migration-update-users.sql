@@ -1,4 +1,4 @@
--- Migration to update users table with Clerk fields
+-- Migration to update users table with Stack Auth fields
 -- Run this after updating the schema.sql file
 
 -- Add new columns to existing users table
@@ -27,4 +27,4 @@ UPDATE users SET
   has_image = (avatar_url IS NOT NULL AND avatar_url != '') WHERE has_image = FALSE;
 
 -- Add comment to track migration
-COMMENT ON TABLE users IS 'Updated with Clerk authentication fields - Migration completed';
+COMMENT ON TABLE users IS 'Updated with Stack Auth authentication fields - Migration completed';

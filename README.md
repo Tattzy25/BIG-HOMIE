@@ -1,13 +1,13 @@
 ![Code Homie Preview Light](/readme-assets/fragments-light.png#gh-light-mode-only)
 ![Code Homie Preview Dark](/readme-assets/fragments-dark.png#gh-dark-mode-only)
 
-# Code Homie XXXIL
+# Code Fragments
 
-A powerful, open-source AI-powered code generation and execution platform that brings the capabilities of modern AI coding assistants to your fingertips. Built with security, performance, and extensibility in mind.
+A powerful AI-powered code generation and execution platform that brings the capabilities of modern AI coding assistants to your fingertips. Built with security, performance, and extensibility in mind.
 
-## 🚀 What is Code Homie XXXIL?
+## 🚀 What is Code Fragments?
 
-Code Homie XXXIL is an advanced implementation inspired by industry-leading platforms like [Anthropic's Claude Artifacts](https://www.anthropic.com/news/claude-3-5-sonnet), Vercel [v0](https://v0.dev), and [GPT Engineer](https://gptengineer.app). It provides a secure, sandboxed environment for AI-generated code execution with real-time streaming and multi-language support.
+Code Fragments is an advanced implementation inspired by industry-leading platforms like [Anthropic's Claude Artifacts](https://www.anthropic.com/news/claude-3-5-sonnet), Vercel [v0](https://v0.dev), and [GPT Engineer](https://gptengineer.app). It provides a secure, sandboxed environment for AI-generated code execution with real-time streaming and multi-language support.
 
 **Key Differentiators:**
 - 🔒 **Enterprise-grade security** with sandboxed code execution
@@ -24,7 +24,7 @@ Powered by the robust [E2B SDK](https://github.com/e2b-dev/code-interpreter) for
 - **Next.js 14** with App Router and Server Actions
 - **shadcn/ui** components with **TailwindCSS** styling
 - **Vercel AI SDK** for seamless AI integration
-- **Clerk Authentication** for secure user management
+- **Stack Auth** for secure user management
 - **PostgreSQL** with Drizzle ORM for robust data persistence
 
 ### 🔐 **Secure Code Execution**
@@ -76,8 +76,8 @@ Before you begin, ensure you have the following installed:
 ### 1️⃣ Clone the Repository
 
 ```bash
-git clone https://github.com/Tattzy25/Code-Homie-XXXIL.git
-cd Code-Homie-XXXIL
+git clone https://github.com/your-org/code-fragments.git
+cd code-fragments
 ```
 
 ### 2️⃣ Install Dependencies
@@ -93,39 +93,51 @@ npm install
 Create a `.env.local` file in the root directory and configure your environment variables:
 
 ```bash
-# 🔑 Essential API Keys
-E2B_API_KEY="your-e2b-api-key"          # Get from https://e2b.dev/
-OPENAI_API_KEY="your-openai-key"        # Primary LLM provider
+# 🔑 Essential API Keys (Required for Production)
+E2B_API_KEY=""                    # Get from https://e2b.dev/
+OPENAI_API_KEY=""                 # Get from https://platform.openai.com/
 
-# 🤖 Additional LLM Providers (Optional)
-ANTHROPIC_API_KEY="your-anthropic-key"
-GROQ_API_KEY="your-groq-key"
-FIREWORKS_API_KEY="your-fireworks-key"
-TOGETHER_API_KEY="your-together-key"
-GOOGLE_AI_API_KEY="your-google-key"
-MISTRAL_API_KEY="your-mistral-key"
-XAI_API_KEY="your-xai-key"
+# 🤖 Additional LLM Providers (Optional but Recommended)
+ANTHROPIC_API_KEY=""              # Get from https://console.anthropic.com/
+GROQ_API_KEY=""                   # Get from https://console.groq.com/
+FIREWORKS_API_KEY=""              # Get from https://fireworks.ai/
+TOGETHER_API_KEY=""               # Get from https://api.together.xyz/
+GOOGLE_AI_API_KEY=""              # Get from https://makersuite.google.com/
+MISTRAL_API_KEY=""                # Get from https://console.mistral.ai/
+XAI_API_KEY=""                    # Get from https://console.x.ai/
 
-# 🔐 Authentication (Clerk)
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="your-clerk-publishable-key"
-CLERK_SECRET_KEY="your-clerk-secret-key"
+# 🔐 Authentication (Stack Auth - Required)
+STACK_PROJECT_ID=""               # Get from https://app.stack-auth.com/
+STACK_SECRET_SERVER_KEY=""        # Get from https://app.stack-auth.com/
+STACK_PUBLISHABLE_CLIENT_KEY=""   # Get from https://app.stack-auth.com/
+NEXT_PUBLIC_STACK_URL="https://app.stack-auth.com"
 
-# 🗄️ Database Configuration
-DATABASE_URL="your-postgresql-connection-string"
-DIRECT_URL="your-direct-database-connection"
+# 🗄️ Database (PostgreSQL - Required)
+DATABASE_URL=""                   # PostgreSQL connection string (Neon, Supabase, etc.)
+DIRECT_URL=""                     # Direct database connection (if using connection pooling)
 
 # 🌐 Application Settings
-NEXT_PUBLIC_SITE_URL="https://yourdomain.com"  # Your production domain
+NEXT_PUBLIC_SITE_URL="https://codehomie.chat"           # Your production domain
+NEXT_PUBLIC_HIDE_LOCAL_MODELS="true"  # Hide local model options in production
+NODE_ENV="production"
 
-# 📊 Optional Integrations
-NEXT_PUBLIC_POSTHOG_KEY="your-posthog-key"     # Analytics
+# 📊 Analytics (Optional but Recommended)
+NEXT_PUBLIC_POSTHOG_KEY=""        # Get from https://posthog.com/
 NEXT_PUBLIC_POSTHOG_HOST="https://app.posthog.com"
+GA_MEASUREMENT_ID=""              # Google Analytics 4 measurement ID
+GA_API_SECRET=""                  # Google Analytics API secret
 
-# ⚡ Performance & Security
-RATE_LIMIT_MAX_REQUESTS="100"                   # Requests per window
-RATE_LIMIT_WINDOW="3600"                        # Window in seconds
-KV_REST_API_URL="your-upstash-kv-url"          # Rate limiting storage
-KV_REST_API_TOKEN="your-upstash-kv-token"
+# ⚡ Rate Limiting (Optional but Recommended)
+RATE_LIMIT_MAX_REQUESTS="100"     # Requests per window
+RATE_LIMIT_WINDOW="3600"          # Window in seconds (1 hour)
+KV_REST_API_URL=""                # Upstash KV REST API URL
+KV_REST_API_TOKEN=""              # Upstash KV REST API token
+
+# 🔧 Stack Auth Webhook Security (Optional)
+STACK_WEBHOOK_SECRET=""           # Optional webhook secret for additional security
+
+# 🌐 Additional Allowed Origins (Optional)
+ADDITIONAL_ALLOWED_ORIGINS=""     # Comma-separated list of additional allowed origins
 
 # 🔧 Feature Toggles (Uncomment to disable)
 # NEXT_PUBLIC_NO_API_KEY_INPUT=true             # Hide API key input
@@ -268,8 +280,10 @@ Integrate additional AI providers:
 | `E2B_API_KEY` | E2B sandbox execution key | ✅ | - |
 | `OPENAI_API_KEY` | OpenAI API key | ✅ | - |
 | `DATABASE_URL` | PostgreSQL connection string | ✅ | - |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk public key | ✅ | - |
-| `CLERK_SECRET_KEY` | Clerk secret key | ✅ | - |
+| `STACK_PROJECT_ID` | Stack Auth project ID | ✅ | - |
+| `STACK_SECRET_SERVER_KEY` | Stack Auth server key | ✅ | - |
+| `STACK_PUBLISHABLE_CLIENT_KEY` | Stack Auth client key | ✅ | - |
+| `NEXT_PUBLIC_STACK_URL` | Stack Auth URL | ✅ | https://app.stack-auth.com |
 | `NEXT_PUBLIC_SITE_URL` | Production domain | ❌ | `localhost:3000` |
 | `RATE_LIMIT_MAX_REQUESTS` | Max requests per window | ❌ | `100` |
 | `RATE_LIMIT_WINDOW` | Rate limit window (seconds) | ❌ | `3600` |
@@ -284,8 +298,8 @@ vercel --prod
 
 #### Docker
 ```bash
-docker build -t code-homie-xxxil .
-docker run -p 3000:3000 code-homie-xxxil
+docker build -t code-fragments .
+docker run -p 3000:3000 code-fragments
 ```
 
 #### Traditional Hosting
@@ -343,7 +357,7 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 
 - **[E2B](https://e2b.dev)** - For providing secure code execution infrastructure
 - **[Vercel](https://vercel.com)** - For AI SDK and deployment platform
-- **[Clerk](https://clerk.dev)** - For authentication and user management
+- **[Stack Auth](https://stack-auth.com)** - For authentication and user management
 - **[shadcn/ui](https://ui.shadcn.com)** - For beautiful UI components
 - **Open Source Community** - For continuous inspiration and contributions
 

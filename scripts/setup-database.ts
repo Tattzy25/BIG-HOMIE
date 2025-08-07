@@ -20,10 +20,11 @@ const db = drizzle(sql, { schema })
 
 async function setupDatabase() {
   try {
-    console.log('🚀 Starting database setup...')
-    
-    // 1. Run the main migration
-    console.log('📝 Running database migration...')
+    // Database setup logging only in development
+    if (process.env.NODE_ENV === 'development') {
+      console.log('🚀 Starting database setup...')
+      console.log('📝 Running database migration...')
+    }
     const migrationPath = path.join(__dirname, '../database/drizzle-migration.sql')
     const migrationSQL = fs.readFileSync(migrationPath, 'utf8')
     
@@ -38,15 +39,17 @@ async function setupDatabase() {
           await sql(statement)
         } catch (error) {
           // Log but continue for statements that might already exist
+          if (process.env.NODE_ENV === 'development') {
           console.log('⚠️  Warning:', error.message)
+        }
         }
       }
     }
     
-    console.log('✅ Migration completed!')
-    
-    // 2. Check if admin user exists
-    console.log('👤 Checking for admin user...')
+    if (process.env.NODE_ENV === 'development') {
+      console.log('✅ Migration completed!')
+      console.log('👤 Checking for admin user...')
+    }
     const existingAdmin = await db
       .select()
       .from(schema.users)
@@ -54,7 +57,9 @@ async function setupDatabase() {
       .limit(1)
     
     if (existingAdmin.length === 0) {
-      console.log('👤 Creating admin user...')
+      if (process.env.NODE_ENV === 'development') {
+        console.log('👤 Creating admin user...')
+      }
       
       // Create admin user
       const [adminUser] = await db
@@ -70,7 +75,7 @@ async function setupDatabase() {
           has_image: false,
           primary_email_address: 'admin@codehomie.chat',
           email_verified: true,
-          provider: 'clerk',
+          provider: 'stack',
           two_factor_enabled: false,
           public_metadata: { role: 'admin' },
           unsafe_metadata: {},
@@ -82,8 +87,7 @@ async function setupDatabase() {
         .insert(schema.teams)
         .values({
           name: 'Admin Team',
-          description: 'Default admin team',
-          created_by: adminUser.id,
+          email: 'admin@codehomie.chat',
         })
         .returning()
       
@@ -96,13 +100,18 @@ async function setupDatabase() {
           role: 'owner',
         })
       
-      console.log('✅ Admin user and team created!')
+      if (process.env.NODE_ENV === 'development') {
+        console.log('✅ Admin user and team created!')
+      }
     } else {
-      console.log('✅ Admin user already exists!')
+      if (process.env.NODE_ENV === 'development') {
+        console.log('✅ Admin user already exists!')
+      }
     }
     
-    // 3. Verify database structure
-    console.log('🔍 Verifying database structure...')
+    if (process.env.NODE_ENV === 'development') {
+      console.log('🔍 Verifying database structure...')
+    }
     
     const tableChecks = [
       { name: 'users', query: 'SELECT COUNT(*) as count FROM users' },
@@ -119,13 +128,17 @@ async function setupDatabase() {
     for (const check of tableChecks) {
       try {
         const result = await sql(check.query)
-        console.log(`📊 ${check.name}: ${result[0].count} records`)
+        if (process.env.NODE_ENV === 'development') {
+          console.log(`📊 ${check.name}: ${result[0].count} records`)
+        }
       } catch (error) {
         console.error(`❌ Error checking ${check.name}:`, error.message)
       }
     }
     
-    console.log('🎉 Database setup completed successfully!')
+    if (process.env.NODE_ENV === 'development') {
+      console.log('🎉 Database setup completed successfully!')
+    }
     
   } catch (error) {
     console.error('❌ Database setup failed:', error)

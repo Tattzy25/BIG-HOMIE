@@ -1,10 +1,10 @@
 import { pgTable, uuid, varchar, text, timestamp, boolean, jsonb, integer, inet, index, uniqueIndex, pgPolicy } from 'drizzle-orm/pg-core'
 import { relations, sql } from 'drizzle-orm'
 
-// Users table with all Clerk fields
+// Users table with all Stack Auth fields
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
-  external_id: varchar('external_id', { length: 255 }).unique(), // Clerk user ID
+  external_id: varchar('external_id', { length: 255 }).unique(), // Stack Auth user ID
   email: varchar('email', { length: 255 }).unique().notNull(),
   email_verified: boolean('email_verified').default(false),
   first_name: varchar('first_name', { length: 255 }),
@@ -20,7 +20,7 @@ export const users = pgTable('users', {
   two_factor_enabled: boolean('two_factor_enabled').default(false),
   public_metadata: jsonb('public_metadata').default({}),
   unsafe_metadata: jsonb('unsafe_metadata').default({}),
-  provider: varchar('provider', { length: 50 }).default('clerk'),
+  provider: varchar('provider', { length: 50 }).default('stack'),
   provider_id: varchar('provider_id', { length: 255 }),
   last_sign_in_at: timestamp('last_sign_in_at', { withTimezone: true }),
   created_at: timestamp('created_at', { withTimezone: true }).defaultNow(),

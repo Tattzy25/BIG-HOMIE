@@ -1,38 +1,38 @@
 import { db, schema } from './database'
 import { eq, and } from 'drizzle-orm'
-import { User, UserJSON } from '@clerk/nextjs/server'
+import { User } from '@stackframe/stack'
 
-// Sync Clerk user data with local database
-export async function syncUserWithDatabase(clerkUser: User | UserJSON) {
+// Sync Stack Auth user data with local database
+export async function syncUserWithDatabase(stackUser: User) {
   try {
     const userData = {
-      external_id: clerkUser.id,
-      email: clerkUser.primaryEmailAddress?.emailAddress || clerkUser.emailAddresses[0]?.emailAddress || '',
-      email_verified: clerkUser.primaryEmailAddress?.verification?.status === 'verified',
-      first_name: clerkUser.firstName || '',
-      last_name: clerkUser.lastName || '',
-      full_name: `${clerkUser.firstName || ''} ${clerkUser.lastName || ''}`.trim() || null,
-      username: clerkUser.username || null,
-      avatar_url: clerkUser.imageUrl || null,
-      has_image: clerkUser.hasImage,
-      primary_email_address: clerkUser.primaryEmailAddress?.emailAddress || null,
-      primary_phone_number: clerkUser.primaryPhoneNumber?.phoneNumber || null,
-      primary_web3_wallet: clerkUser.primaryWeb3Wallet?.web3Wallet || null,
-      phone_number_verified: clerkUser.primaryPhoneNumber?.verification?.status === 'verified',
-      two_factor_enabled: clerkUser.twoFactorEnabled,
-      public_metadata: clerkUser.publicMetadata || {},
-      unsafe_metadata: clerkUser.unsafeMetadata || {},
-      provider: 'clerk',
-      provider_id: clerkUser.id,
-      last_sign_in_at: clerkUser.lastSignInAt ? new Date(clerkUser.lastSignInAt) : null,
+      external_id: stackUser.id,
+      email: stackUser.primaryEmail || '',
+      email_verified: stackUser.primaryEmailVerified || false,
+      first_name: stackUser.displayName?.split(' ')[0] || '',
+      last_name: stackUser.displayName?.split(' ').slice(1).join(' ') || '',
+      full_name: stackUser.displayName || null,
+      username: stackUser.username || null,
+      avatar_url: stackUser.profileImageUrl || null,
+      has_image: !!stackUser.profileImageUrl,
+      primary_email_address: stackUser.primaryEmail || null,
+      primary_phone_number: null,
+      primary_web3_wallet: null,
+      phone_number_verified: false,
+      two_factor_enabled: false,
+      public_metadata: stackUser.clientMetadata || {},
+      unsafe_metadata: stackUser.metadata?.server || {},
+      provider: 'stack',
+      provider_id: stackUser.id,
+      last_sign_in_at: stackUser.lastSignInAt ? new Date(stackUser.lastSignInAt) : null,
       updated_at: new Date(),
     }
 
     // Check if user exists
-    const existingUser = await db
+    const existingUser = await db!
       .select()
       .from(schema.users)
-      .where(eq(schema.users.external_id, clerkUser.id))
+      .where(eq(schema.users.external_id, stackUser.id))
       .limit(1)
 
     if (existingUser.length > 0) {
@@ -40,7 +40,7 @@ export async function syncUserWithDatabase(clerkUser: User | UserJSON) {
       const [updatedUser] = await db
         .update(schema.users)
         .set(userData)
-        .where(eq(schema.users.external_id, clerkUser.id))
+        .where(eq(schema.users.external_id, stackUser.id))
         .returning()
 
       return updatedUser
@@ -98,7 +98,7 @@ export async function createDefaultTeamForUser(userId: string, email: string) {
   }
 }
 
-// Get user by external ID (Clerk ID)
+// Get user by external ID (Stack Auth ID)
 export async function getUserByExternalId(externalId: string) {
   try {
     const [user] = await db

@@ -1,5 +1,4 @@
 ignoredBuiltDependencies:
-  - '@clerk/shared'
   - core-js
   - esbuild
   - unrs-resolver
