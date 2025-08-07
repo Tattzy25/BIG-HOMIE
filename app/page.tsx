@@ -1,6 +1,6 @@
 'use client'
 
-import { ViewType } from '@stackframe/stack'
+// Using string type to match useAuth hook signature
 import { AuthDialog } from '@/components/stack-auth-dialog'
 import { Chat } from '@/components/chat'
 import { ChatInput } from '@/components/chat-input'
@@ -42,7 +42,7 @@ export default function Home() {
   const [currentTab, setCurrentTab] = useState<'code' | 'fragment'>('code')
   const [isPreviewLoading, setIsPreviewLoading] = useState(false)
   const [isAuthDialogOpen, setAuthDialog] = useState(false)
-  const [authView, setAuthView] = useState<ViewType>('sign_in')
+  const [authView, setAuthView] = useState<string>('sign_in')
   const [isRateLimited, setIsRateLimited] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const { session, userTeam } = useAuth(setAuthDialog, setAuthView)
