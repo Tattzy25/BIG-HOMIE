@@ -32,7 +32,11 @@ export function getModelClient(model: LLMModel, config: LLMModelConfig): any {
 
   const providerConfigs = {
     anthropic: () => createAnthropic({ apiKey, baseURL })(modelNameString),
-    openai: () => createOpenAI({ apiKey, baseURL })(modelNameString),
+    openai: () => createOpenAI({ 
+      apiKey, 
+      baseURL,
+      compatibility: 'strict' // This ensures v2 compatibility
+    })(modelNameString),
     google: () =>
       createGoogleGenerativeAI({ apiKey, baseURL })(modelNameString),
     mistral: () => createMistral({ apiKey, baseURL })(modelNameString),
@@ -40,11 +44,13 @@ export function getModelClient(model: LLMModel, config: LLMModelConfig): any {
       createOpenAI({
         apiKey: apiKey || process.env.GROQ_API_KEY,
         baseURL: baseURL || 'https://api.groq.com/openai/v1',
+        compatibility: 'strict'
       })(modelNameString),
     togetherai: () =>
       createOpenAI({
         apiKey: apiKey || process.env.TOGETHER_API_KEY,
         baseURL: baseURL || 'https://api.together.xyz/v1',
+        compatibility: 'strict'
       })(modelNameString),
     ollama: () => createOllama({ baseURL })(modelNameString),
     fireworks: () =>
@@ -64,11 +70,13 @@ export function getModelClient(model: LLMModel, config: LLMModelConfig): any {
       createOpenAI({
         apiKey: apiKey || process.env.XAI_API_KEY,
         baseURL: baseURL || 'https://api.x.ai/v1',
+        compatibility: 'strict'
       })(modelNameString),
     deepseek: () =>
       createOpenAI({
         apiKey: apiKey || process.env.DEEPSEEK_API_KEY,
         baseURL: baseURL || 'https://api.deepseek.com/v1',
+        compatibility: 'strict'
       })(modelNameString),
   }
 

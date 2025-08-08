@@ -24,9 +24,11 @@ import {
   TwitterLogoIcon,
 } from '@radix-ui/react-icons'
 import { useUser } from '@stackframe/stack'
-import { ArrowRight, LogOut, Trash, Undo } from 'lucide-react'
+import { ArrowRight, LogOut, Trash, Undo, LayoutDashboard, Shield } from 'lucide-react'
 import Link from 'next/link'
 import { Suspense } from 'react'
+import { useAuth } from '@/lib/auth'
+import { isAdmin } from '@/lib/admin'
 
 function NavBarContent({
   showLogin,
@@ -46,6 +48,8 @@ function NavBarContent({
   canUndo: boolean
 }) {
   const user = useUser()
+  const { session } = useAuth(() => {}, () => {})
+  const userIsAdmin = session ? isAdmin(session) : false
   return (
     <nav className="w-full flex bg-background py-4">
       <div className="flex flex-1 items-center">
@@ -127,6 +131,21 @@ function NavBarContent({
                   {user.primaryEmail}
                 </span>
               </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard">
+                  <LayoutDashboard className="mr-2 h-4 w-4 text-muted-foreground" />
+                  Dashboard
+                </Link>
+              </DropdownMenuItem>
+              {userIsAdmin && (
+                <DropdownMenuItem asChild>
+                  <Link href="/admin">
+                    <Shield className="mr-2 h-4 w-4 text-muted-foreground" />
+                    Admin Panel
+                  </Link>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => {

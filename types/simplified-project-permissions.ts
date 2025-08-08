@@ -17,6 +17,7 @@ export type ProjectPermission =
   | 'delete_project'
   | 'manage_members'
   | 'manage_api_keys'
+  | 'use_api_keys'
   | 'view_audit_logs';
 
 // Role-based permission matrix for two-role system

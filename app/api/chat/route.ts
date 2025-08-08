@@ -121,15 +121,21 @@ export async function POST(req: Request) {
       )
     }
 
-    // Log error for debugging in development only
-    if (process.env.NODE_ENV === 'development') {
-      console.error('Error:', error)
-    }
+    // Log the error for debugging purposes
+    console.error('Error in /api/chat:', error)
+
+    const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred'
 
     return new Response(
-      'An unexpected error has occurred. Please try again later.',
+      JSON.stringify({
+        error: 'An unexpected error has occurred.',
+        details: errorMessage,
+      }),
       {
         status: 500,
+        headers: {
+          'Content-Type': 'application/json',
+        },
       },
     )
   }

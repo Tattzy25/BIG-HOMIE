@@ -2,6 +2,14 @@ import { db, schema } from './database'
 import { eq, and } from 'drizzle-orm'
 import { User } from '@stackframe/stack'
 
+// Helper function to get database connection
+function getDb() {
+  if (!db) {
+    throw new Error('Database connection not available')
+  }
+  return db
+}
+
 // Sync Stack Auth user data with local database
 export async function syncUserWithDatabase(stackUser: User) {
   try {
@@ -12,7 +20,7 @@ export async function syncUserWithDatabase(stackUser: User) {
       first_name: stackUser.displayName?.split(' ')[0] || '',
       last_name: stackUser.displayName?.split(' ').slice(1).join(' ') || '',
       full_name: stackUser.displayName || null,
-      username: stackUser.username || null,
+      username: stackUser.primaryEmail?.split('@')[0] || null,
       avatar_url: stackUser.profileImageUrl || null,
       has_image: !!stackUser.profileImageUrl,
       primary_email_address: stackUser.primaryEmail || null,
@@ -21,15 +29,17 @@ export async function syncUserWithDatabase(stackUser: User) {
       phone_number_verified: false,
       two_factor_enabled: false,
       public_metadata: stackUser.clientMetadata || {},
-      unsafe_metadata: stackUser.metadata?.server || {},
+      unsafe_metadata: {},
       provider: 'stack',
       provider_id: stackUser.id,
-      last_sign_in_at: stackUser.lastSignInAt ? new Date(stackUser.lastSignInAt) : null,
+      last_sign_in_at: null,
       updated_at: new Date(),
     }
 
+    const database = getDb()
+
     // Check if user exists
-    const existingUser = await db!
+    const existingUser = await database
       .select()
       .from(schema.users)
       .where(eq(schema.users.external_id, stackUser.id))
@@ -37,7 +47,7 @@ export async function syncUserWithDatabase(stackUser: User) {
 
     if (existingUser.length > 0) {
       // Update existing user
-      const [updatedUser] = await db
+      const [updatedUser] = await database
         .update(schema.users)
         .set(userData)
         .where(eq(schema.users.external_id, stackUser.id))
@@ -46,7 +56,7 @@ export async function syncUserWithDatabase(stackUser: User) {
       return updatedUser
     } else {
       // Create new user
-      const [newUser] = await db
+      const [newUser] = await database
         .insert(schema.users)
         .values({
           ...userData,
@@ -68,8 +78,10 @@ export async function syncUserWithDatabase(stackUser: User) {
 // Create a default team for a new user
 export async function createDefaultTeamForUser(userId: string, email: string) {
   try {
+    const database = getDb()
+
     // Create default team
-    const [team] = await db
+    const [team] = await database
       .insert(schema.teams)
       .values({
         name: `${email}'s Team`,
@@ -80,7 +92,7 @@ export async function createDefaultTeamForUser(userId: string, email: string) {
       .returning()
 
     // Add user to team as owner
-    await db
+    await database
       .insert(schema.users_teams)
       .values({
         user_id: userId,
@@ -101,7 +113,12 @@ export async function createDefaultTeamForUser(userId: string, email: string) {
 // Get user by external ID (Stack Auth ID)
 export async function getUserByExternalId(externalId: string) {
   try {
-    const [user] = await db
+    if (!db) {
+      return null
+    }
+
+    const database = getDb()
+    const [user] = await database
       .select()
       .from(schema.users)
       .where(eq(schema.users.external_id, externalId))
@@ -117,7 +134,12 @@ export async function getUserByExternalId(externalId: string) {
 // Get user's default team
 export async function getUserDefaultTeam(userId: string) {
   try {
-    const result = await db
+    if (!db) {
+      return null
+    }
+
+    const database = getDb()
+    const result = await database
       .select({
         team: schema.teams,
         userTeam: schema.users_teams,
@@ -146,6 +168,8 @@ export async function updateUserMetadata(
   unsafeMetadata?: Record<string, any>
 ) {
   try {
+    const database = getDb()
+
     const updateData: any = {
       updated_at: new Date(),
     }
@@ -158,7 +182,7 @@ export async function updateUserMetadata(
       updateData.unsafe_metadata = unsafeMetadata
     }
 
-    const [updatedUser] = await db
+    const [updatedUser] = await database
       .update(schema.users)
       .set(updateData)
       .where(eq(schema.users.external_id, externalId))
@@ -183,7 +207,9 @@ export async function createAuditLog(
   userAgent?: string
 ) {
   try {
-    const [auditLog] = await db
+    const database = getDb()
+
+    const [auditLog] = await database
       .insert(schema.audit_logs)
       .values({
         user_id: userId,

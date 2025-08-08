@@ -68,13 +68,18 @@ export default function Home() {
   const { object, submit, isLoading, stop, error } = useObject({
     api: '/api/chat',
     schema,
-    onError: (error: any) => {
+    onError: async (error: any) => {
       console.error('Error submitting request:', error)
       if (error.message.includes('limit')) {
         setIsRateLimited(true)
       }
 
-      setErrorMessage(error.message)
+      try {
+        const errorResponse = await error.response.json()
+        setErrorMessage(errorResponse.details || error.message)
+      } catch (e) {
+        setErrorMessage(error.message)
+      }
     },
     onFinish: async ({ object: fragment, error }: { object?: DeepPartial<FragmentSchema>; error?: any }) => {
       if (!error) {

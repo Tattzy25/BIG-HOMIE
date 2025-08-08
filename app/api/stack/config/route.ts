@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
       urls: {
         signIn: new URL('/sign-in', currentUrl.origin).toString(),
         signUp: new URL('/sign-up', currentUrl.origin).toString(),
-        oauthCallback: new URL('/handler/stack/callback', currentUrl.origin).toString(),
+        oauthCallback: new URL('/handler/oauth/callback', currentUrl.origin).toString(),
         webhook: new URL('/api/stack/webhook', currentUrl.origin).toString(),
       },
       trustedOrigins: [

@@ -36,12 +36,12 @@ async function setupDatabase() {
     for (const statement of statements) {
       if (statement.trim()) {
         try {
-          await sql(statement)
+          await sql`${statement}`
         } catch (error) {
           // Log but continue for statements that might already exist
           if (process.env.NODE_ENV === 'development') {
-          console.log('⚠️  Warning:', error.message)
-        }
+            console.log('⚠️  Warning:', error instanceof Error ? error.message : String(error))
+          }
         }
       }
     }
@@ -127,12 +127,12 @@ async function setupDatabase() {
     
     for (const check of tableChecks) {
       try {
-        const result = await sql(check.query)
+        const result = await sql`${check.query}`
         if (process.env.NODE_ENV === 'development') {
           console.log(`📊 ${check.name}: ${result[0].count} records`)
         }
       } catch (error) {
-        console.error(`❌ Error checking ${check.name}:`, error.message)
+        console.error(`❌ Error checking ${check.name}:`, error instanceof Error ? error.message : String(error))
       }
     }
     
