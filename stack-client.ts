@@ -33,8 +33,8 @@ const getStackClientConfig = () => {
     publishableClientKey: stackPublishableKey || 'demo-key',
     tokenStore: "nextjs-cookie" as const,
     urls: {
-      signIn: "/sign-in",
-      signUp: "/sign-up",
+      signIn: "/handler/sign-in",
+      signUp: "/handler/sign-up",
       afterSignIn: "/",
       afterSignUp: "/",
       oauthCallback: "/handler/oauth/callback",
